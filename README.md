@@ -23,3 +23,5 @@ designed every piece of it. drew it all as mockups first, set the rules (soft co
 **built with** c#, .net 10, wpf (no xaml), windows shell hooks. runs next to lively wallpaper & rainmeter.
 
 building it yourself: [docs/BUILDING.md](docs/BUILDING.md)
+
+**on the mac** 🍂 shrinedock has a mac edition too, for my old macbook: same idea, its own copper look. it lives in [mac/](mac/README.md).

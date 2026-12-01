@@ -1,0 +1,14 @@
+# your own values (ball folder names, ...): see shrine/config.lua
+shrine/local.lua
+# pictures you add yourself: the sky (art/), the seven balls (balls/), the radar (radar-art/), and the Exo 2 font
+shrine/www/art/
+shrine/www/balls/
+shrine/www/radar-art/
+shrine/www/fonts/
+# built by build.sh
+shrine/laptopdark/laptopdark
+shrine/unmirror/unmirror
+shrine/topguard/topguard
+shrine/topguard/local.shrine.topguard.plist
+shrine-status.log
+.DS_Store
