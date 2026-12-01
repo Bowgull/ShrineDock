@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shrine sky</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1030;cursor:default;-webkit-user-select:none;user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fallback{position:fixed;inset:0;display:none}
+#fallback div{position:absolute;inset:0;background:center/cover no-repeat}
+html.band #fallback div{background:top center/1920px 1080px no-repeat}
+html.band,html.band body{background:transparent!important}
+html.band #fallback,html.band #stage{-webkit-mask:linear-gradient(#000 0,#000 25px,transparent 100%);mask:linear-gradient(#000 0,#000 25px,transparent 100%)} /* solid over the bar, then fades into the live sky: no seam */
+html.band #flies,html.band #shoot,html.band #moon,html.band #moonglow,html.band #halo,html.band #balls,html.band #dbtip{display:none!important}
+/* the night pieces live on a 1920x1080 stage, scaled to the screen */
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;pointer-events:none;--n:0}
+#stage.day{display:none}
+.lay{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:var(--n)}
+.moon{position:absolute;left:1430px;top:70px;width:230px;height:230px;opacity:var(--n)}
+.moonglow{background:radial-gradient(260px 260px at 1545px 185px,rgba(255,246,226,.55),rgba(214,200,255,.22) 45%,transparent 75%),radial-gradient(520px 420px at 1545px 185px,rgba(170,160,255,.14),transparent 70%);mix-blend-mode:screen}
+.halo{display:none} /* the thin ring round the moon read as a hard circle; the moon keeps its soft glow */
+.tw{position:absolute;width:5px;height:5px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 8px #e6e8ff;animation:tw 4s steps(2) infinite}
+@keyframes tw{50%{opacity:.2}}
+#stage.still .tw,#stage.paused .tw{animation-play-state:paused}
+.shoot{position:absolute;left:0;top:0;width:520px;height:40px;opacity:0;transform-origin:0 50%}
+.ff{position:absolute;left:0;top:0;background-position:center;background-size:100% 100%;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.tw{animation:none}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="fallback"><div id="fbA"></div><div id="fbB" style="opacity:0"></div></div>
+<div id="stage" class="day">
+  <canvas class="lay" id="stars" width="1920" height="1080"></canvas>
+  <div class="lay" id="twinkles"></div>
+  <div class="lay moonglow" id="moonglow" hidden></div><div class="halo" id="halo" hidden></div><canvas class="moon" id="moon" width="460" height="460" hidden></canvas>
+  <canvas class="shoot" id="shoot" width="520" height="40"></canvas>
+  <div class="lay" id="flies"></div>
+</div>
+<script src="sky.js"></script>
+<script src="balls.js"></script>
+</body></html>

@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Shrine seal</title>
+<!-- The settings seal (sheet 30 A, his pick 1 Dec): the Mac's white diamond spiral sigil (the Start emblem before the
+     apron) in a copper-brass dial bezel, like the monitor's dials. White at rest; pointing at it lights the sigil
+     gold. Tap: settings. Drawn at 48 px, zoomed by the host. -->
+<style>html,body{margin:0;background:transparent;overflow:hidden;user-select:none;cursor:default}
+svg{display:block}#hot{opacity:0;transition:opacity .18s cubic-bezier(.32,.72,0,1)}#idle{transition:opacity .18s cubic-bezier(.32,.72,0,1)}
+body:hover #hot{opacity:1}body:hover #idle{opacity:0}
+body:active svg{transform:translateY(1px)}</style></head><body>
+<svg width="48" height="48" viewBox="0 0 48 48"><defs>
+<radialGradient id="r" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#2a1206"/><stop offset=".81" stop-color="#7a3c18"/><stop offset=".86" stop-color="#dca45c"/><stop offset=".91" stop-color="#f2cf8a"/><stop offset=".96" stop-color="#b8763a"/><stop offset="1" stop-color="#2a1206"/></radialGradient>
+<radialGradient id="f" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#2f2856"/><stop offset="1" stop-color="#150F2B"/></radialGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#fbcd5e" flood-opacity=".8"/></filter></defs>
+<circle cx="24" cy="24" r="24" fill="url(#r)"/>
+<g stroke-width="1.6"><line x1="41.3" y1="15.6" x2="45.1" y2="13.7" stroke="#2a1206" stroke-opacity=".85"/><line x1="28.0" y1="42.0" x2="28.9" y2="46.2" stroke="#2a1206" stroke-opacity=".85"/><line x1="7.8" y1="13.7" x2="4.2" y2="11.0" stroke="#2a1206" stroke-opacity=".85"/></g>
+<circle cx="24" cy="24" r="19.2" fill="url(#f)"/><circle cx="24" cy="24" r="19.2" fill="none" stroke="#b8b3ca" stroke-opacity=".35"/>
+<image id="idle" href="icons/emblem-idle.png" x="9.1" y="9.1" width="29.8" height="29.8"/>
+<image id="hot" href="icons/emblem-hot.png" x="9.1" y="9.1" width="29.8" height="29.8" filter="url(#glow)"/>
+</svg>
+<script>
+const post = m => { const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.shrine; if (w) w.postMessage(m); };
+// the host follows the pointer from a press; a press that doesn't move is a tap, and opens settings
+document.body.addEventListener("mousedown", e => { if (e.button === 0) post({ cmd: "sealPress" }); });
+</script></body></html>

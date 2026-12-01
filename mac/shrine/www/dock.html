@@ -1,0 +1,126 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Shrine dock</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* the risen dock only (the host draws the asleep seam). Window 720 x 160, bottom-anchored; the hover name sits above
+   the tiles, so the window is taller than the tiles need. */
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;z-index:5}
+.rt{flex:none;transform:translateY(96px);opacity:0;will-change:transform,opacity;
+  transition:transform .15s cubic-bezier(.55,0,.9,.4),opacity .15s ease-in}
+body.shown .rt{transform:none;opacity:1;transition:transform .26s cubic-bezier(.2,.8,.3,1) var(--d),opacity .2s ease-out var(--d)}
+.dt{cursor:default;transform-origin:50% 100%;transition:transform .2s cubic-bezier(.33,1,.68,1)}
+/* weight, with ShrineDock's PC numbers: only the tile under the pointer grows 1.15x and lifts 8 px (200 ms ease-out) */
+.dt.hov{transform:translateY(-8px) scale(1.15)}
+/* a press sinks it, so the click is felt */
+.dt.press{transform:translateY(-3px) scale(1.06);transition-duration:.08s}
+/* opening: ShrineDock's bounce (up 24, down, up 11, down over 1.1 s) with a soft gold glow, until the app is in front */
+.dt.opening{animation:sdbounce 1.1s infinite}
+@keyframes sdbounce{0%{translate:0 0;animation-timing-function:cubic-bezier(.33,1,.68,1)}24%{translate:0 -24px;animation-timing-function:cubic-bezier(.32,0,.67,0)}48%{translate:0 0;animation-timing-function:cubic-bezier(.33,1,.68,1)}70%{translate:0 -11px;animation-timing-function:cubic-bezier(.32,0,.67,0)}90%,100%{translate:0 0}}
+.dt.opening::before{content:"";position:absolute;inset:-18px;border-radius:24px;background:radial-gradient(closest-side,rgba(251,205,94,.5),rgba(251,205,94,.16) 55%,rgba(251,205,94,0));animation:breathe 1.1s ease-in-out infinite;pointer-events:none;z-index:-1}
+@media (prefers-reduced-motion:reduce){.dt.opening{animation:none}}
+.seam{bottom:6px;opacity:0;transition:opacity .15s ease-in}
+body.shown .seam{opacity:1;transition:opacity .26s ease-out}
+</style></head>
+<body>
+<div class="dock" id="dock"></div>
+<div class="seam" id="seam"></div>
+<div class="label" id="label" hidden></div>
+<script src="kit.js"></script>
+<script>
+const dockEl = document.getElementById("dock"), seamEl = document.getElementById("seam"), labelEl = document.getElementById("label");
+const tiles = PINS.map((p, i) => {
+  const rt = document.createElement("div");
+  rt.className = "rt"; rt.style.setProperty("--d", (i * 18) + "ms");   // a small stagger, left to right
+  rt.innerHTML = `<div class="dt" data-i="${i}"><div class="slate"></div><img class="ic" alt="" style="width:${p.size}px;height:${p.size}px" ${p.glyph ? 'data-g=""' : ""}></div>`;
+  dockEl.appendChild(rt);
+  const el = rt.firstChild;
+  return { p, el, slate: el.firstChild, img: el.lastChild, hot: null };
+});
+function paintTile(t, hot) {
+  if (t.hot === hot) return;
+  t.hot = hot;
+  t.slate.innerHTML = slateSvg(72, 72, { r: 17, rim: 6, gem: 6.2, seed: (+t.el.dataset.i) * 3 + 5, hot });
+  t.img.src = pinArt(t.p, hot);
+  t.el.classList.toggle("hot", hot);
+}
+
+// ---------- reveal (the host decides): rise in soft, drop out quick, then tell the host it can hide the window
+let shown = false, hideTimer = 0, sleepTimer = 0, sleepSent = false;
+function setShown(on) {
+  if (on === shown) return;
+  shown = on; clearTimeout(hideTimer); clearTimeout(sleepTimer); sleepTimer = 0;
+  if (on) {
+    sleepSent = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (shown) document.body.classList.add("shown"); }));
+  } else {
+    labelEl.hidden = true;
+    document.body.classList.remove("shown");
+    hideTimer = setTimeout(() => post({ cmd: "dock", hidden: true }), 160);
+  }
+}
+// the pointer has left the dock for 250 ms -> ask the host to put it to sleep (it answers with reveal:false)
+let SINK = 250, NAMES = 0;   // settings (sheet 28): ms before it sinks; name delay (-1 = never)
+const PAD = 24;
+function overDock(x, y) {
+  const r = dockEl.getBoundingClientRect();
+  return x >= r.left - PAD && x <= r.right + PAD && y >= r.top - PAD;
+}
+function leaveSoon() {
+  if (!shown || sleepTimer || sleepSent) return;
+  sleepTimer = setTimeout(() => { sleepTimer = 0; if (shown) { sleepSent = true; post({ cmd: "dock", state: "sleep" }); } }, SINK);
+}
+document.addEventListener("mousemove", e => {
+  if (overDock(e.clientX, e.clientY)) { clearTimeout(sleepTimer); sleepTimer = 0; sleepSent = false; }
+  else leaveSoon();
+});
+document.documentElement.addEventListener("mouseleave", leaveSoon);
+
+// ---------- the name on hover (appears, never animates)
+let hovEl = null;
+function hoverTile(t) { if (hovEl === t) return; if (hovEl) hovEl.classList.remove("hov", "press"); hovEl = t; if (t) t.classList.add("hov"); }
+dockEl.addEventListener("mousedown", e => { const t = e.target.closest(".dt"); if (t) t.classList.add("press"); });
+document.addEventListener("mouseup", () => { if (hovEl) hovEl.classList.remove("press"); });
+const opening = new Map(); // bundle -> timer
+function startOpening(t) { const b = t.p.bundle; if (!b || Shrine.S.front === b) return;
+  t.el.classList.add("opening"); clearTimeout(opening.get(b));
+  opening.set(b, setTimeout(() => { t.el.classList.remove("opening"); opening.delete(b); }, 8000)); }
+dockEl.addEventListener("mouseover", e => {
+  const t = e.target.closest(".dt"); if (!t) return;
+  hoverTile(t);
+  clearTimeout(nameT); labelEl.hidden = true; if (NAMES < 0) return;
+  const show = () => { labelEl.textContent = PINS[+t.dataset.i].name; labelEl.hidden = false;
+    const r = t.getBoundingClientRect();
+    labelEl.style.left = Math.round(r.left + r.width / 2 - labelEl.offsetWidth / 2) + "px";
+    labelEl.style.bottom = (16 + 72 * 1.15 + 8 + 12) + "px"; };
+  if (NAMES) nameT = setTimeout(show, NAMES); else show();
+});
+let nameT = 0;
+Shrine.cfg = o => { if ("sink" in o) SINK = +o.sink; if ("names" in o) NAMES = +o.names; };
+dockEl.addEventListener("mouseleave", () => { labelEl.hidden = true; hoverTile(null); });
+dockEl.addEventListener("click", e => {
+  const t = e.target.closest(".dt"); if (!t) return;
+  const p = PINS[+t.dataset.i];
+  if (p.bundle) startOpening(tiles[+t.dataset.i]);
+  post(p.bundle ? { cmd: "launch", bundle: p.bundle } : { cmd: "start" });
+});
+
+// ---------- render from the host's state
+Shrine.render = (S, changed) => {
+  if (changed.includes("reveal")) setShown(!!S.reveal);
+  const want = new Set(S.want || []);
+  tiles.forEach(t => {
+    const hot = t.p.bundle ? S.front === t.p.bundle : !!S.start;
+    if (hot && t.el.classList.contains("opening")) { t.el.classList.remove("opening"); clearTimeout(opening.get(t.p.bundle)); opening.delete(t.p.bundle); }
+    paintTile(t, hot);
+    const w = !!t.p.bundle && want.has(t.p.bundle);
+    t.el.classList.toggle("want", w); t.el.classList.toggle("bounce", w);
+  });
+  seamEl.classList.toggle("want", tiles.some(t => t.el.classList.contains("want")));
+};
+Shrine.render(Shrine.S, []);
+if (DEMO) {
+  Shrine.state({ running: ["com.aang.browser", "com.anthropic.claudefordesktop", "com.spotify.client"], front: "com.aang.browser", want: ["com.anthropic.claudefordesktop"] });
+  setTimeout(() => Shrine.state({ reveal: true }), 60);
+}
+</script>
+</body></html>

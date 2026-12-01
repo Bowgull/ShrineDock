@@ -1,0 +1,892 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shrine clock</title>
+<style>@font-face{font-family:"Exo 2";src:url(fonts/exo2-normal.ttf) format("truetype");font-style:normal;font-weight:100 900}@font-face{font-family:"Exo 2";src:url(fonts/exo2-italic.ttf) format("truetype");font-style:italic;font-weight:100 900}</style>
+<!-- The kit below is lifted unchanged from sheet 15 (the PC widget kit: slateSvg, housingSvg, dialEl, clockEl and
+     their CSS). This sheet re-lights it at load in the Mac's own material, the one the live strip and dock wear (kit.js):
+     cream enamel rail with gi orange joints, carnelian gems, lit ink-violet glass with lilac contour lines. -->
+<script type="text/plain" id="kitcss">
+:root{--ice:#C4F2FF;--cyan:#38C6FF;--clay:#B8924C;--clayhi:#DDB870;--sub:#8EA6B3;--hint:#5F86A0;--dim:#7FA8BF;--well:#06121C;--welledge:#10202A}
+.inset-box{background:var(--well);border-radius:999px;box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px var(--welledge),0 1px 0 rgba(127,211,245,.18)}
+.hair{height:1px;background:linear-gradient(90deg,transparent,rgba(221,184,112,.55),transparent);border:0}
+/* digital clock */
+.dc{position:relative;flex:none}
+.dc .hs{position:absolute;inset:0}
+.glass{position:absolute;border-radius:22px;overflow:hidden;background:radial-gradient(130% 160% at 50% -20%,#1A3A55,#0F2840 48%,#0A1D30 100%);box-shadow:inset 0 3px 8px rgba(2,8,16,.75),inset 0 0 0 1px rgba(4,12,22,.8),inset 0 1px 0 rgba(127,211,245,.12),0 1px 0 rgba(127,211,245,.16)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(163deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.025) 38%,rgba(255,255,255,0) 39%)}
+.trim{position:absolute;border-radius:17px;padding:3px;background:linear-gradient(#E2C27E,#B8924C 45%,#7A5D30);box-shadow:0 1px 0 rgba(0,0,0,.6)}
+.trim .glass{position:relative;width:100%;height:100%}
+.tw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+.fcard{position:relative;height:var(--ch);border-radius:8px;perspective:420px}
+.fcard .half,.fcard .flap{position:absolute;left:0;right:0;height:calc(50% - 1px);overflow:hidden;background:linear-gradient(#24425D,#1B3550)}
+.fcard .half.t,.fcard .flap.t{top:0;border-radius:9px 9px 2px 2px;box-shadow:inset 0 1px 0 rgba(170,210,235,.16),inset 0 -6px 8px -6px rgba(0,0,0,.5)}
+.fcard .half.b,.fcard .flap.b{bottom:0;border-radius:2px 2px 9px 9px;background:linear-gradient(#183049,#142941);box-shadow:inset 0 6px 8px -6px rgba(0,0,0,.5),0 3px 5px rgba(2,8,16,.45)}
+.fcard .half.b>div,.fcard .flap.b>div{position:absolute;left:0;right:0;top:calc(var(--ch) / -2 + 1px);height:var(--ch)}
+.fcard .half.t>div,.fcard .flap.t>div{position:absolute;left:0;right:0;top:0;height:var(--ch)}
+.fcard .flap{backface-visibility:hidden;z-index:2;display:none}
+.fcard .flap.t{transform-origin:50% 100%}
+.fcard .flap.b{transform-origin:50% 0}
+.fcard .hinge{position:absolute;left:-2px;right:-2px;top:50%;height:2px;margin-top:-1px;z-index:3;background:linear-gradient(90deg,#3A2C16 0 4px,transparent 4px calc(100% - 4px),#3A2C16 calc(100% - 4px))}
+.dg{display:flex;align-items:center;justify-content:center;gap:4px;height:100%}
+.dg svg{display:block}
+.seg{transition:none}
+.fade .seg{transition:fill-opacity .45s ease}
+.colon{display:flex;flex-direction:column;gap:calc(var(--ch) * .22)}
+.colon i{display:block;width:calc(var(--ch) * .085);height:calc(var(--ch) * .085);border-radius:30%;transform:skewX(-7deg)}
+.colon.pulse i{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.ind{display:flex;flex-direction:column;gap:7px;font-size:10px;font-style:italic;letter-spacing:1px;margin-right:4px;align-self:stretch;justify-content:center}
+.ind .r{display:flex;align-items:center;gap:5px}
+.ind .r i{width:6px;height:6px;border-radius:50%}
+.ind .dte{margin-top:6px;letter-spacing:.6px;font-size:9.5px;white-space:nowrap}
+.dhead{position:absolute;left:16px;right:16px;top:10px;font-size:14.5px;font-style:italic;font-weight:600;letter-spacing:.3px}
+.dial{position:absolute;left:16px;right:16px;top:34px;bottom:6px;display:flex;flex-direction:column;justify-content:space-around}
+.fcard .ampm{position:absolute;left:10px;bottom:8px;z-index:4;font-size:14.5px;font-style:italic;font-weight:700;letter-spacing:1px}
+.drow{position:relative;height:58px}
+.drow .lbl{position:absolute;left:0;top:22px;font-size:12.5px;font-weight:700;font-style:italic;letter-spacing:1.2px;opacity:.85}
+.drow svg{position:absolute;left:56px;top:0;overflow:visible}
+
+/* framed PC monitor */
+.pf{position:relative;flex:none}
+.pf .hs{position:absolute;inset:0}
+.pf .in{position:absolute}
+.net{position:absolute;display:flex;align-items:center;gap:12px;font-style:italic;font-size:12.5px;color:#7FA8BF}
+.net b{color:#C4F2FF;font-weight:600;font-size:14px}
+.net svg{flex:1}
+
+/* sun row and temp row */
+.srow{display:flex;align-items:center;gap:8px;height:60px}
+.srow .ev{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13.5px;font-style:italic;font-weight:600;width:42px}
+.srow .mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:2px}
+.srow .bar{position:relative;height:6px;border-radius:3px;background:rgba(160,205,230,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.srow .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.srow .cap2{text-align:center;font-size:16px;font-style:italic}
+.srow .cap2 b{font-weight:700;color:#fff}
+.srow.next{gap:14px;padding-left:6px}
+.srow.next .st{font-size:16px;font-style:italic}
+.srow.next .st b{font-weight:700;color:#fff}
+.srow.next .sl{font-size:13.5px;font-style:italic;opacity:.85}
+.trow{height:50px}
+</script>
+<script type="text/plain" id="kitjs">
+
+// Shrine widget kit: everything drawn as vectors from the dock tile's own material (sampled from dock-tile.png):
+// soft brass rim (dark edge, bright band, blue bevel), round gems lit from the top-left, navy that lightens to the
+// middle, faint contour lines. Vectors so the size slider stays smooth at every size, never pixel steps.
+const WX = {
+  now: { t: 9, feels: 6, cond: "Partly cloudy", hi: 12, lo: 4, wind: 18, gust: 31, dir: "WSW", rise: "6:53", set: "4:58", rain: 20 },
+  hours: [["7 PM", 9, "partly", 10], ["8", 8, "cloud", 20], ["9", 8, "cloud", 30], ["10", 7, "rain", 60], ["11", 7, "rain", 70], ["12 AM", 6, "rain", 40], ["1", 6, "cloud", 20], ["2", 5, "moon", 10], ["3", 5, "moon", 5], ["4", 4, "moon", 5], ["5", 4, "moon", 0], ["6", 4, "partly", 0]],
+  days: [["Today", "partly", 4, 12, 20], ["Fri", "rain", 3, 8, 80], ["Sat", "cloud", 1, 6, 30], ["Sun", "sun", -1, 7, 0], ["Mon", "snow", -3, 2, 60], ["Tue", "partly", -2, 5, 10], ["Wed", "sun", 0, 9, 0]],
+};
+const pad = n => String(n).padStart(2, "0");
+const hm = d => (d.getHours() % 12 || 12) + ":" + pad(d.getMinutes());
+const ampm = d => d.getHours() < 12 ? "AM" : "PM";
+const dayLong = d => d.toLocaleDateString("en-CA", { weekday: "long" });
+const dateShort = d => d.toLocaleDateString("en-CA", { weekday: "short" }) + " " + d.getDate();
+const monthDay = d => d.getDate() + " " + d.toLocaleDateString("en-CA", { month: "long" });
+let UID = 0;
+
+// ---------- shared gradients (one hidden svg on the page)
+document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="brassV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDBB76"/><stop offset=".4" stop-color="#C9A45E"/><stop offset=".8" stop-color="#9E7C44"/><stop offset="1" stop-color="#7A5D30"/></linearGradient>
+  <linearGradient id="brassH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C5E2C"/><stop offset=".35" stop-color="#E9C982"/><stop offset=".55" stop-color="#C9A35F"/><stop offset="1" stop-color="#6E5226"/></linearGradient>
+  <radialGradient id="gemCore" cx=".5" cy=".5" r=".5" fx=".36" fy=".3"><stop offset="0" stop-color="#F1FBFE"/><stop offset=".22" stop-color="#A6E7FB"/><stop offset=".55" stop-color="#38C6FF"/><stop offset=".86" stop-color="#1683B8"/><stop offset="1" stop-color="#5FB9CE"/></radialGradient>
+  <radialGradient id="gemRing" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#5E4A28"/><stop offset=".62" stop-color="#7C6230"/><stop offset=".8" stop-color="#C39C56"/><stop offset=".92" stop-color="#AE8A48"/><stop offset="1" stop-color="#3A2C16"/></radialGradient>
+  <linearGradient id="topLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+  <linearGradient id="bevelTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD3F5" stop-opacity=".85"/><stop offset=".5" stop-color="#2A6E96" stop-opacity=".5"/><stop offset="1" stop-color="#14415F" stop-opacity=".4"/></linearGradient>
+  <linearGradient id="amberV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD089"/><stop offset="1" stop-color="#E8952E"/></linearGradient>
+  <filter id="cyGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".55"/></filter>
+</defs></svg>`);
+
+function faceGrad(id, cx, cy, r) {
+  return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy * .9}" r="${r}"><stop offset="0" stop-color="#3a3172"/><stop offset=".55" stop-color="#231d47"/><stop offset="1" stop-color="#130e28"/></radialGradient>`;
+}
+// faint contour lines, smooth closed curves (seeded so they never jump)
+function contours(cx, cy, R, seed = 3, n = 5, faint = 1) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let out = "";
+  for (let c = 0; c < n; c++) {
+    const ox = cx + (rnd() - .5) * R * 1.1, oy = cy + (rnd() - .5) * R * 1.1, base = R * (.18 + rnd() * .3), ph = [rnd() * 6, rnd() * 6, rnd() * 6];
+    for (let ring = 0; ring < 3; ring++) {
+      const rr = base * (1 + ring * .42), pts = [];
+      for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, w = 1 + .22 * Math.sin(a * 2 + ph[0]) + .12 * Math.sin(a * 3 + ph[1]) + .07 * Math.sin(a * 5 + ph[2]); pts.push([ox + Math.cos(a) * rr * w, oy + Math.sin(a) * rr * w]); }
+      out += `<path d="${smooth(pts)}" fill="none" stroke="#a49ed6" stroke-opacity="${(.34 - ring * .07) * (faint ?? 1)}" stroke-width="1.1"/>`;
+    }
+  }
+  return out;
+}
+function smooth(p) { // closed Catmull-Rom → cubic Bézier
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length; i++) {
+    const p0 = p[(i - 1 + p.length) % p.length], p1 = p[i], p2 = p[(i + 1) % p.length], p3 = p[(i + 2) % p.length];
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d + "Z";
+}
+// a gem stud: brass ring, dark groove, cyan gem lit from the top-left; lit = a soft halo
+function gem(cx, cy, R, lit = false, cls = "") {
+  return `<g class="${cls}">${`<circle cx="${cx}" cy="${cy}" r="${R * 1.9}" fill="url(#gemHalo)" class="halo" opacity="${lit ? 1 : 0}"/>`}
+    <circle cx="${cx}" cy="${cy}" r="${R * 1.35}" fill="rgba(253,146,80,.32)" style="filter:blur(${Math.max(1.2, R * .22)}px)"/><circle cx="${cx}" cy="${cy + R * .12}" r="${R}" fill="#000" opacity=".35"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#gemRing)"/>
+    <circle cx="${cx}" cy="${cy}" r="${R * .58}" fill="#3B2E18"/>
+    <circle cx="${cx}" cy="${cy}" r="${R * .5}" fill="url(#gemCore)"/>
+    <ellipse cx="${cx - R * .17}" cy="${cy - R * .2}" rx="${R * .16}" ry="${R * .11}" fill="#fff" opacity=".75"/></g>`;
+}
+document.querySelector("defs").insertAdjacentHTML("beforeend", `<radialGradient id="gemHalo"><stop offset="0" stop-color="#38C6FF" stop-opacity=".75"/><stop offset=".45" stop-color="#38C6FF" stop-opacity=".25"/><stop offset="1" stop-color="#38C6FF" stop-opacity="0"/></radialGradient>`);
+
+// ---------- weather icons in their own colours (line icons like the dock's, lit by the top light, no glow)
+const WXC = { sun: "#FFC857", sunIn: "rgba(255,200,87,.22)", cloud: "#D3DEE6", cloudIn: "rgba(211,222,230,.14)", rain: "#4FB3F6", snow: "#FFFFFF", moon: "#E6ECF2", moonIn: "rgba(230,236,242,.16)" };
+function wxIcon(kind, size = 24) {
+  const cloud = (dx = 0, dy = 0) => `<path d="M${6.5 + dx} ${17.5 + dy} h11 a3.6 3.6 0 0 0 .4-7.2 a5.2 5.2 0 0 0 -9.9 -1.3 a4.2 4.2 0 0 0 -1.5 8.5z" fill="${WXC.cloudIn}" stroke="${WXC.cloud}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const sun = (cx, cy, r, rays = true) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${WXC.sunIn}" stroke="${WXC.sun}" stroke-width="1.6"/>` + (rays ? [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const s = Math.sin(a * Math.PI / 180), c = -Math.cos(a * Math.PI / 180); return `<line x1="${(cx + s * (r + 2.2)).toFixed(1)}" y1="${(cy + c * (r + 2.2)).toFixed(1)}" x2="${(cx + s * (r + 4.4)).toFixed(1)}" y2="${(cy + c * (r + 4.4)).toFixed(1)}" stroke="${WXC.sun}" stroke-width="1.6" stroke-linecap="round"/>`; }).join("") : "");
+  const body = {
+    sun: sun(12, 12, 4.2),
+    moon: `<path d="M15.5 4.5 a7.5 7.5 0 1 0 4 12.8 a6 6 0 0 1 -4 -12.8z" fill="${WXC.moonIn}" stroke="${WXC.moon}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    cloud: cloud(0, 0),
+    partly: sun(8.5, 8.5, 3.2) + cloud(1.5, 1.5),
+    rain: cloud(0, -2.5) + [[8.5, 18], [12, 19.5], [15.5, 18]].map(([x, y]) => `<line x1="${x}" y1="${y}" x2="${x - 1}" y2="${y + 3}" stroke="${WXC.rain}" stroke-width="1.8" stroke-linecap="round"/>`).join(""),
+    snow: cloud(0, -2.5) + [[8.5, 19.5], [12, 21], [15.5, 19.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${WXC.snow}"/>`).join(""),
+  }[kind];
+  return `<svg class="wxi" width="${size}" height="${size}" viewBox="0 0 24 24" style="overflow:visible">${body}</svg>`;
+}
+
+// ---------- the dock rail's plates: the brass is a row of plates of slightly different tone, parted by soft dark
+// joints at uneven spacing, the corners a touch darker where the rim bends into the gem (sampled from frame-soft.png
+// and dock-tile.png)
+document.querySelector("defs").insertAdjacentHTML("beforeend", `
+  <linearGradient id="jointX" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#46321A" stop-opacity="0"/><stop offset=".3" stop-color="#46321A" stop-opacity=".9"/><stop offset=".62" stop-color="#3A2913" stop-opacity=".95"/><stop offset=".75" stop-color="#F2D79A" stop-opacity=".35"/><stop offset="1" stop-color="#F2D79A" stop-opacity="0"/></linearGradient>
+  <linearGradient id="jointY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46321A" stop-opacity="0"/><stop offset=".3" stop-color="#46321A" stop-opacity=".9"/><stop offset=".62" stop-color="#3A2913" stop-opacity=".95"/><stop offset=".75" stop-color="#F2D79A" stop-opacity=".35"/><stop offset="1" stop-color="#F2D79A" stop-opacity="0"/></linearGradient>`);
+function seeded(seed) { let s = seed * 7919 % 233280 || 1; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function plateTone(v) { return v > 0 ? `fill="#FFF3D2" fill-opacity="${(v * .13).toFixed(3)}"` : `fill="#2A1C0A" fill-opacity="${(-v * .2).toFixed(3)}"`; }
+function rimPlates(id, w, h, rim, r, ir, seed = 5) {
+  const rnd = seeded(seed + w + h), out = [], j = Math.max(2.6, rim * .42);
+  const cuts = len => { const use = len - 2 * r, n = Math.max(1, Math.round(use / 105)), xs = [r]; for (let i = 1; i <= n; i++) xs.push(r + use * i / (n + 1) + (rnd() - .5) * use / (n + 1) * .7); xs.push(len - r); return xs; };
+  const edge = (len, horiz, at) => {
+    const xs = cuts(len);
+    for (let i = 0; i < xs.length - 1; i++) {
+      const a = xs[i], b = xs[i + 1], t = plateTone(rnd() * 2 - 1);
+      out.push(horiz ? `<rect x="${a}" y="${at}" width="${b - a}" height="${rim}" ${t}/>` : `<rect x="${at}" y="${a}" width="${rim}" height="${b - a}" ${t}/>`);
+    }
+    xs.slice(1, -1).forEach(x => out.push(horiz ? `<rect x="${x - j / 2}" y="${at}" width="${j}" height="${rim}" fill="url(#jointX)"/>` : `<rect x="${at}" y="${x - j / 2}" width="${rim}" height="${j}" fill="url(#jointY)"/>`));
+    // the bend into each corner is a darker piece, parted by a joint
+    [r, len - r].forEach(x => out.push(horiz ? `<rect x="${x - j / 2}" y="${at}" width="${j}" height="${rim}" fill="url(#jointX)"/>` : `<rect x="${at}" y="${x - j / 2}" width="${rim}" height="${j}" fill="url(#jointY)"/>`));
+  };
+  edge(w, true, 0); edge(w, true, h - rim); edge(h, false, 0); edge(h, false, w - rim);
+  [[0, 0], [w - r, 0], [0, h - r], [w - r, h - r]].forEach(([x, y]) => out.push(`<rect x="${x}" y="${y}" width="${r}" height="${r}" fill="#2A1C0A" fill-opacity=".14"/>`));
+  return `<mask id="${id}rm"><rect x="0" y="0" width="${w}" height="${h}" rx="${r}" fill="#fff"/><rect x="${rim}" y="${rim}" width="${w - 2 * rim}" height="${h - 2 * rim}" rx="${ir}" fill="#000"/></mask><g mask="url(#${id}rm)">${out.join("")}</g>`;
+}
+// the same on a ring: plates as arcs, joints across the band, kept clear of the gems
+function ringPlates(cx, cy, r0, r1, angles, seed = 3, avoid = []) {
+  const rnd = seeded(seed), rm = (r0 + r1) / 2, wd = r1 - r0, pt = (deg, r) => [cx + Math.sin(deg * Math.PI / 180) * r, cy - Math.cos(deg * Math.PI / 180) * r], out = [];
+  const js = angles.map(a => a + (rnd() - .5) * 8).filter(a => !avoid.some(g => Math.abs(((a - g + 540) % 360) - 180) < 13)).sort((a, b) => a - b);
+  for (let i = 0; i < js.length; i++) {
+    const a = js[i], b = js[(i + 1) % js.length] + (i + 1 === js.length ? 360 : 0), [x0, y0] = pt(a, rm), [x1, y1] = pt(b, rm);
+    const v = rnd() * 2 - 1, col = v > 0 ? "#FFF3D2" : "#2A1C0A", op = v > 0 ? v * .12 : -v * .2;
+    out.push(`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${rm} ${rm} 0 ${b - a > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-opacity="${op.toFixed(3)}" stroke-width="${wd}"/>`);
+  }
+  js.forEach(a => { const [x0, y0] = pt(a, r0), [x1, y1] = pt(a, r1), [x2, y2] = pt(a + 1.1 * 180 / Math.PI / rm, r0), [x3, y3] = pt(a + 1.1 * 180 / Math.PI / rm, r1);
+    out.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#3A2913" stroke-opacity=".85" stroke-width="${Math.max(1.8, wd * .16)}" stroke-linecap="butt" style="filter:blur(.5px)"/><line x1="${x2.toFixed(1)}" y1="${y2.toFixed(1)}" x2="${x3.toFixed(1)}" y2="${y3.toFixed(1)}" stroke="#F2D79A" stroke-opacity=".3" stroke-width="1"/>`); });
+  return out.join("");
+}
+
+// ---------- the tile / slate: the dock tile's shape at any size (rounded rim, gems on the corners)
+function slateSvg(w, h, opt = {}) {
+  const id = "shslate" + (++UID), rim = opt.rim ?? Math.max(7, Math.min(10, Math.min(w, h) * .07)), r = opt.r ?? Math.min(26, Math.min(w, h) * .16), g = opt.gem ?? Math.max(7, Math.min(12, Math.min(w, h) * .085)), hot = opt.hot;
+  const ir = Math.max(4, r - rim + 2), gx = Math.max(rim * .55 + g * .55, r * .29 + rim * .5);   // each corner gem rides the bend
+  return `<svg class="slate-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><defs>${faceGrad(id, w / 2, h / 2, Math.max(w, h) * .62)}
+      <clipPath id="${id}c"><rect x="${rim}" y="${rim}" width="${w - 2 * rim}" height="${h - 2 * rim}" rx="${ir}"/></clipPath></defs>
+    <g ${opt.shadow === false ? "" : 'filter="url(#softShadow)"'}>
+      <rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="${r}" fill="url(#brassV)" stroke="#3A2C16" stroke-opacity=".7"/>
+      ${rimPlates(id, w, h, rim, r, ir, opt.seed || 7)}
+      <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${r - 1.5}" fill="none" stroke="#F6E0A6" stroke-opacity=".35" stroke-width="1"/>
+      <rect x="${rim}" y="${rim}" width="${w - 2 * rim}" height="${h - 2 * rim}" rx="${ir}" fill="url(#${id})"/>
+      <g clip-path="url(#${id}c)">${opt.contours === false ? "" : contours(w / 2, h / 2, Math.max(w, h) * .55, opt.seed || 7, opt.n ?? (w * h > 60000 ? 2 : Math.max(2, Math.round(w * h / 22000))), opt.faint)}
+        <rect x="${rim}" y="${rim}" width="${w - 2 * rim}" height="${h - 2 * rim}" rx="${ir}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="6" style="filter:blur(3px)"/>
+        ${hot ? `<rect x="${rim}" y="${rim}" width="${w - 2 * rim}" height="${h - 2 * rim}" fill="url(#${id}h)"/>` : ""}</g>
+      ${hot ? `<defs><radialGradient id="${id}h" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#38C6FF" stop-opacity=".28"/><stop offset="1" stop-color="#38C6FF" stop-opacity="0"/></radialGradient></defs>` : ""}
+      <rect x="${rim - .5}" y="${rim - .5}" width="${w - 2 * rim + 1}" height="${h - 2 * rim + 1}" rx="${ir + .5}" fill="none" stroke="url(#bevelTop)" stroke-width="1.5"/>
+      ${opt.gems === false ? "" : gem(gx, gx, g) + gem(w - gx, gx, g) + gem(gx, h - gx, g) + gem(w - gx, h - gx, g)}
+    </g></svg>`;
+}
+
+let RISE = 6 + 53 / 60, SET = 16 + 58 / 60; // Toronto, 5 Nov
+document.querySelector("defs").insertAdjacentHTML("beforeend", `<radialGradient id="gemCoreDim" cx=".5" cy=".5" r=".5" fx=".36" fy=".3"><stop offset="0" stop-color="#8FB6C8"/><stop offset=".3" stop-color="#3C88AE"/><stop offset=".65" stop-color="#1A5C82"/><stop offset="1" stop-color="#2E6A86"/></radialGradient><radialGradient id="gemCoreLit" cx=".5" cy=".5" r=".5" fx=".36" fy=".3"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#C8F3FF"/><stop offset=".62" stop-color="#5CD8FF"/><stop offset=".9" stop-color="#22A6E0"/><stop offset="1" stop-color="#8FE0F2"/></radialGradient>`);
+
+// ---------- housings for the digital clock and the framed PC monitor
+// "brass": the dock tile's rim and corner gems. "wood": the same, with a dark walnut top band. "dark": a matte navy
+// body with no rim; the brass is only a thin trim round each window (drawn by the page with .trim).
+const WOOD_TOP = 26;
+function housingSvg(w, h, kind) {
+  const id = "shhouse" + (++UID);
+  if (kind === "dark") return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><defs>
+      <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16293A"/><stop offset=".5" stop-color="#0E1D2B"/><stop offset="1" stop-color="#09141F"/></linearGradient>
+      <filter id="${id}n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+    <g filter="url(#softShadow)"><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="22" fill="url(#${id})" stroke="#050B12"/>
+    <rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="22" fill="#fff" filter="url(#${id}n)"/>
+    <rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="21" fill="none" stroke="#5E87A6" stroke-opacity=".28"/>
+    <rect x="1.5" y="1.5" width="${w - 3}" height="${h * .5}" rx="21" fill="url(#topLight)" opacity=".35"/></g></svg>`;
+  // soft outside corners (1 Dec: "I hate sharp right angles"): 44 px round, not 24
+  const body = slateSvg(w, h, { r: 44, rim: 7.5, gem: 8, seed: 6, faint: .6, contours: kind !== "wood" });
+  if (kind !== "wood") return body;
+  // walnut band inside the rim, across the top: grain from stretched noise, lit from above
+  const band = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;overflow:visible"><defs>
+      <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A4429"/><stop offset=".55" stop-color="#4A2E1B"/><stop offset="1" stop-color="#2E1C10"/></linearGradient>
+      <filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .32" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .07  0 0 0 0 .03  1.4 0 0 0 -.45"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+      <clipPath id="${id}c"><path d="M10 ${10 + 16} Q10 10 ${10 + 16} 10 L${w - 26} 10 Q${w - 10} 10 ${w - 10} 26 L${w - 10} ${10 + WOOD_TOP} L10 ${10 + WOOD_TOP}Z"/></clipPath></defs>
+    <g clip-path="url(#${id}c)"><rect x="10" y="10" width="${w - 20}" height="${WOOD_TOP}" fill="url(#${id}w)"/><rect x="10" y="10" width="${w - 20}" height="${WOOD_TOP}" fill="#000" filter="url(#${id}g)"/>
+      <rect x="10" y="10" width="${w - 20}" height="1.5" fill="#C99A6A" opacity=".35"/><rect x="10" y="${10 + WOOD_TOP - 2}" width="${w - 20}" height="2" fill="#000" opacity=".5"/></g></svg>`;
+  return `<div style="position:relative;width:${w}px;height:${h}px">${body}${band}</div>`;
+}
+
+// ---------- PC monitor: dials in the tile ("tile") or in a small round bezel ("round"), arcs are light only
+const LIMITS = { CPU: [60, 85], GPU: [60, 85], RAM: [70, 88], DISK: [80, 92] };
+const TONES = { calm: ["#38C6FF", "#FFFFFF"], warm: ["#E4B860", "#FFECC4"], hot: ["#FF6E40", "#FFD6C4"] };
+function dialEl(kind, size, style) {
+  const el = document.createElement("div"); el.className = "dial-el"; el.style.cssText = `position:relative;width:${size}px;height:${size}px;flex:none`;
+  const k = size / 104, cx = size / 2, cy = size / 2 + (style == "tile" ? -2 * k : 0), r = 31 * k, sw = 5.5 * k, C = 2 * Math.PI * r, L = C * .75, ri = 23 * k, Ci = 2 * Math.PI * ri, Li = Ci * .75;
+  const shell = style == "tile" ? slateSvg(size, size, { r: 18 * k, rim: 8 * k, gem: 8 * k, seed: kind.length * 13 + 5 })
+    : `<svg width="${size}" height="${size}" viewBox="-4 -4 112 112" style="overflow:visible;position:absolute;inset:0"><defs>
+        <radialGradient id="rr${kind}${size}" gradientUnits="userSpaceOnUse" cx="52" cy="52" r="50"><stop offset=".8" stop-color="#1B140A"/><stop offset=".83" stop-color="#6E5226"/><stop offset=".87" stop-color="#C9A35F"/><stop offset=".93" stop-color="#D6B26C"/><stop offset=".97" stop-color="#A9864A"/><stop offset="1" stop-color="#3A2C16"/></radialGradient>
+        ${faceGrad("rf" + kind + size, 52, 52, 41)}</defs>
+        <g filter="url(#softShadow)"><circle cx="52" cy="52" r="50" fill="url(#rr${kind}${size})"/>${ringPlates(52, 52, 42, 49.5, [72, 140, 214, 290], kind.length * 5 + 1, [0])}<circle cx="52" cy="52" r="50" fill="url(#topLight)" opacity=".8"/>
+        <circle cx="52" cy="52" r="41.5" fill="url(#rf${kind}${size})"/><circle cx="52" cy="52" r="41.5" fill="none" stroke="url(#bevelTop)" stroke-width="1.2"/>${gem(52, 3, 6.5)}</g></svg>`;
+  el.innerHTML = `<div style="position:absolute;inset:0">${shell}</div>
+    <svg width="${size}" height="${size}" style="position:absolute;inset:0;overflow:visible">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0E3150" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 ${cx} ${cy})"/>
+      <circle class="arc halo" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke-width="${sw + 4 * k}" stroke-opacity=".35" stroke-linecap="round" stroke-dasharray="${L} ${C}" stroke-dashoffset="${L}" transform="rotate(135 ${cx} ${cy})" style="filter:blur(${2.5 * k}px)"/>
+      <circle class="arc main" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L} ${C}" stroke-dashoffset="${L}" transform="rotate(135 ${cx} ${cy})"/>
+      ${kind == "GPU" ? `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="#0B2740" stroke-width="${2.4 * k}" stroke-linecap="round" stroke-dasharray="${Li} ${Ci}" transform="rotate(135 ${cx} ${cy})"/>
+        <circle class="arc vram" cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="#C4F2FF" stroke-opacity=".8" stroke-width="${2.4 * k}" stroke-linecap="round" stroke-dasharray="${Li} ${Ci}" stroke-dashoffset="${Li}" transform="rotate(135 ${cx} ${cy})"/>` : ""}
+      <text class="dnum" x="${cx}" y="${cy + 6.5 * k}" text-anchor="middle" style="font-size:${19 * k}px"></text>
+      <text class="dlbl" x="${cx}" y="${cy + 27 * k}" text-anchor="middle" style="font-size:${9 * k}px">${kind}</text>
+    </svg>`;
+  const main = el.querySelector(".main"), halo = el.querySelector(".halo"), num = el.querySelector(".dnum"), vr = el.querySelector(".vram");
+  el.set = (v, vram = 0) => {
+    const st = v >= LIMITS[kind][1] ? "hot" : v >= LIMITS[kind][0] ? "warm" : "calm", [c, txt] = TONES[st];
+    main.style.strokeDashoffset = halo.style.strokeDashoffset = L * (1 - v / 100);
+    main.style.stroke = halo.style.stroke = c; num.style.fill = txt;
+    num.innerHTML = `${Math.round(v)}<tspan class="pct">%</tspan>`;
+    if (vr) vr.style.strokeDashoffset = Li * (1 - vram / 100);
+  };
+  return el;
+}
+const SIM = { CPU: 31, GPU: 72, RAM: 66, DISK: 56, VRAM: 52, dn: .1, up: 8, net: Array(60).fill(.1) };
+// speeds read honestly: under 1 Mb/s they show in kb/s instead of rounding to 0
+const rate = v => v < 1 ? `<b>${Math.round(v * 1000)}</b> kb/s` : `<b>${v < 10 ? v.toFixed(1) : Math.round(v)}</b> Mb/s`;
+function simStep() {
+  const w = (v, a, lo, hi) => Math.max(lo, Math.min(hi, v + (Math.random() - .5) * a));
+  SIM.CPU = w(SIM.CPU, 18, 8, 97); SIM.GPU = w(SIM.GPU, 14, 35, 97); SIM.RAM = w(SIM.RAM, 3, 58, 92); SIM.VRAM = w(SIM.VRAM, 4, 30, 90);
+  SIM.dn = Math.random() < .07 ? 40 + Math.random() * 220 : .05 + Math.random() * .3; SIM.up = w(SIM.up, 4, 5, 30); SIM.net.push(SIM.dn); SIM.net.shift();
+}
+for (let i = 0; i < 60; i++) simStep();
+const SIM_SUBS = []; setInterval(() => { simStep(); SIM_SUBS.forEach(f => f()); }, 1000);
+function pcMonitor(size = 104, style = "tile") {
+  const wrap = document.createElement("div"); wrap.className = "pcmon"; wrap.style.cssText = `display:flex;flex-direction:column;gap:${10 * size / 104}px;flex:none`;
+  const row = document.createElement("div"); row.style.cssText = `display:flex;gap:${10 * size / 104}px`;
+  const ds = ["CPU", "GPU", "RAM", "DISK"].map(k => { const d = dialEl(k, size, style); row.appendChild(d); return [k, d]; });
+  const W = size * 4 + 30 * size / 104, k = size / 104;
+  wrap.appendChild(row);
+  wrap.insertAdjacentHTML("beforeend", `<div style="display:flex;align-items:center;gap:${12 * k}px;padding:0 ${6 * k}px;font-style:italic;font-size:${12.5 * k}px;color:#7FA8BF">
+    <span>↓ <b class="ndn" style="color:#C4F2FF;font-weight:600;font-size:1.12em">0</b> Mb/s</span><span>↑ <b class="nup" style="color:#C4F2FF;font-weight:600;font-size:1.12em">0</b> Mb/s</span>
+    <svg height="${26 * k}" viewBox="0 0 200 26" preserveAspectRatio="none" style="flex:1"><path class="nar" fill="rgba(56,198,255,.10)"/><path class="nln" fill="none" stroke="#38C6FF" stroke-width="1.6" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px #38C6FF)"/></svg></div>`);
+  const upd = () => {
+    ds.forEach(([k, d]) => d.set(SIM[k], SIM.VRAM));
+    const mx = Math.max(...SIM.net, 10), p = SIM.net.map((v, i) => `${i ? "L" : "M"}${(i / 59 * 200).toFixed(1)} ${(24 - v / mx * 21).toFixed(1)}`).join(" ");
+    wrap.querySelector(".nln").setAttribute("d", p); wrap.querySelector(".nar").setAttribute("d", p + " L200 26 L0 26Z");
+    wrap.querySelector(".ndn").textContent = Math.round(SIM.dn); wrap.querySelector(".nup").textContent = Math.round(SIM.up);
+  };
+  upd(); SIM_SUBS.push(upd); wrap.dials = ds;
+  return wrap;
+}
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+.arc{transition:stroke-dashoffset .45s cubic-bezier(.3,.1,.2,1),stroke .5s}
+.dnum{font-family:"Exo 2";font-style:italic;font-weight:600;transition:fill .5s}
+.dnum .pct{font-size:.55em;fill:#7FA8BF;font-weight:500}
+.dlbl{font-family:"Exo 2";font-style:italic;fill:#7FA8BF;letter-spacing:1px}
+.lantern-svg .num{font:italic 600 30px "Exo 2";fill:#A9CFE0}
+.lantern-svg .inset,.inset{fill:#06121C;stroke:#10202A;stroke-width:1}
+.lantern-svg .wtxt{font:italic 700 19px "Exo 2";fill:#C4F2FF}
+
+
+.lantern-svg .stud .halo{transition:opacity 1.4s ease}
+.lantern-svg .suntip{opacity:0;transition:opacity .2s ease;pointer-events:none}
+.lantern-svg .sunwin{cursor:default}
+.lantern-svg .hand{pointer-events:none}
+.lantern-svg .sunwin:hover ~ .suntip,.lantern-svg.tipon .suntip{opacity:1;transition-delay:.35s}
+.lantern-svg .sttx{font:italic 600 18px "Exo 2";fill:#C4F2FF}
+</style>`);
+
+// ===== digital clock (sheet 28) =====
+// ---- segment numerals (italic like a real LED), lit or ghosted
+const SEGS = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6 }, DIG = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"];
+function segPaths() {
+  // classic segments: tips meet at the corners with a hair of gap
+  const t = 11, g = 1.6, xl = 9, xr = 51, ya = 9, ym = 50, yb = 91;
+  const H = (x0, x1, yc) => `${x0},${yc} ${x0 + t / 2},${yc - t / 2} ${x1 - t / 2},${yc - t / 2} ${x1},${yc} ${x1 - t / 2},${yc + t / 2} ${x0 + t / 2},${yc + t / 2}`;
+  const V = (xc, y0, y1) => `${xc},${y0} ${xc + t / 2},${y0 + t / 2} ${xc + t / 2},${y1 - t / 2} ${xc},${y1} ${xc - t / 2},${y1 - t / 2} ${xc - t / 2},${y0 + t / 2}`;
+  return { a: H(xl + g, xr - g, ya), g: H(xl + g, xr - g, ym), d: H(xl + g, xr - g, yb), f: V(xl, ya + g, ym - g), b: V(xr, ya + g, ym - g), e: V(xl, ym + g, yb - g), c: V(xr, ym + g, yb - g) };
+}
+const SP = segPaths();
+const PAL = {
+  cyan: { lit: ["#D2F6FF", "#5CCDF3"], ghost: "#62BEE6", ind: "#7FDDF9", text: "#BFE3F0" },
+  amber: { lit: ["#FFE6B4", "#F09A30"], ghost: "#F0A040", ind: "#FFC062", text: "#F1D9B4" },
+};
+let GID = 0;
+function digitSvg(ch, w, pal) {
+  const id = "dg" + (++GID), on = ch === " " ? "" : DIG[+ch];
+  return `<svg width="${w}" height="${w * 100 / 60}" viewBox="-4 0 68 100"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal.lit[0]}"/><stop offset="1" stop-color="${pal.lit[1]}"/></linearGradient></defs>
+    <g transform="skewX(-7) translate(6 0)">${Object.keys(SP).map(k => { const lit = on.includes(k); return `<polygon class="seg" points="${SP[k]}" fill="${lit ? `url(#${id})` : pal.ghost}" fill-opacity="${lit ? 1 : .04}" stroke="${lit ? pal.lit[1] : pal.ghost}" stroke-opacity="${lit ? .9 : .04}" stroke-width="2" stroke-linejoin="round"/>`; }).join("")}</g></svg>`;
+}
+// ---- a flip card holding one or two digits
+function makeCard(n, dw, ch) {
+  const el = document.createElement("div"); el.className = "fcard"; el.style.width = (n * dw + (n - 1) * 2 + dw * .3) + "px";
+  el.innerHTML = `<div class="half t"><div></div></div><div class="half b"><div></div></div><div class="flap t"><div></div></div><div class="flap b"><div></div></div><div class="hinge"></div>`;
+  let cur = null;
+  const [ht, hb, ft, fb] = [".half.t>div", ".half.b>div", ".flap.t>div", ".flap.b>div"].map(s => el.querySelector(s));
+  const html = (s, pal) => `<div class="dg" style="gap:2px">${[...s].map(c => digitSvg(c, dw, pal)).join("")}</div>`;
+  el.set = (s, pal, mode) => {
+    const key = s + pal.lit[0];
+    if (key === cur) return; const old = cur; cur = key;
+    const nh = html(s, pal);
+    if (!old || mode === "instant") { ht.innerHTML = hb.innerHTML = nh; return; }
+    if (mode === "fade") {
+      [ht, hb].forEach(h => { h.style.transition = "opacity .22s ease"; h.style.opacity = 0; });
+      setTimeout(() => { ht.innerHTML = hb.innerHTML = nh; [ht, hb].forEach(h => h.style.opacity = 1); }, 230);
+      return;
+    }
+    // flip: the old top folds down over the new, then the new bottom settles
+    const ftp = ft.parentNode, fbp = fb.parentNode;
+    ft.innerHTML = ht.innerHTML; fb.innerHTML = nh; ht.innerHTML = nh;
+    ftp.style.display = fbp.style.display = "block";
+    ftp.style.transition = "none"; fbp.style.transition = "none";
+    ftp.style.transform = "rotateX(0deg)"; fbp.style.transform = "rotateX(90deg)";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      ftp.style.transition = "transform .24s cubic-bezier(.5,0,.9,.6)"; ftp.style.transform = "rotateX(-90deg)";
+      setTimeout(() => { fbp.style.transition = "transform .3s cubic-bezier(.2,.6,.3,1)"; fbp.style.transform = "rotateX(0deg)"; }, 240);
+      setTimeout(() => { hb.innerHTML = nh; ftp.style.display = fbp.style.display = "none"; }, 580);
+    }));
+  };
+  return el;
+}
+// ---- the dial window rows
+// SUN answers "how long until the sun comes up or goes down" (two ways to compare); TEMP shows where now sits between
+// today's low and high. No words where an icon or a digit says it: the ends are the low in cool blue and the high in
+// warm gold, as in the weather panel.
+const fmt12 = h => { h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = Math.round((h - H) * 60); return (H % 12 || 12) + ":" + pad(M); };
+const dur = h => { const m = Math.round(h * 60); return (m >= 60 ? Math.floor(m / 60) + " h " : "") + (m % 60) + " m"; };
+// sunrise / sunset: half a sun on the horizon with an arrow (gold, like the weather panel's sun)
+function sunEvt(kind, size = 22) {
+  const up = kind === "rise", rays = [-60, -30, 0, 30, 60].map(a => { const s = Math.sin(a * Math.PI / 180), c = -Math.cos(a * Math.PI / 180); return `<line x1="${(12 + s * 6.4).toFixed(1)}" y1="${(15 + c * 6.4).toFixed(1)}" x2="${(12 + s * 8.6).toFixed(1)}" y2="${(15 + c * 8.6).toFixed(1)}" stroke="${WXC.sun}" stroke-width="1.6" stroke-linecap="round"/>`; }).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="overflow:visible;flex:none"><path d="M7.5 15 a4.5 4.5 0 0 1 9 0" fill="${WXC.sunIn}" stroke="${WXC.sun}" stroke-width="1.6"/>${rays}
+    <line x1="3" y1="15.5" x2="21" y2="15.5" stroke="${WXC.cloud}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="${up ? "M12 23 V18.5 M9.8 20.6 L12 18.4 L14.2 20.6" : "M12 17.8 V22.3 M9.8 20.2 L12 22.4 L14.2 20.2"}" fill="none" stroke="${WXC.sun}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function sunState(now) {
+  const H = now.getHours() + now.getMinutes() / 60, day = H >= RISE && H <= SET;
+  const a = day ? RISE : SET, b = day ? SET : RISE + 24, hh = H < a ? H + 24 : H;
+  return { day, p: (hh - a) / (b - a), left: b - hh };
+}
+function sunRow(style, wid, pal, now) {
+  const s = sunState(now);
+  if (style === "next") {
+    const k = s.day ? "set" : "rise", when = s.day ? fmt12(SET) : fmt12(RISE);
+    return `<div class="srow next" style="color:${pal.text}">${sunEvt(k, 30)}<div><div class="st">${s.day ? "Sunset" : "Sunrise"} <b>${when}</b></div><div class="sl">in ${dur(s.left)}</div></div></div>`;
+  }
+  // "light": always 12 segments, each a twelfth of the time between the last sun event and the next, the same skewed,
+  // rounded segments as the numerals. It fills left to right as time passes, toward the icon on the right: full means that sunrise or sunset has come (never changes size).
+  // Sun gold by day, moonlight blue at night. Under it, only the time left.
+  const [l, r] = s.day ? ["rise", "set"] : ["set", "rise"], [lt, rt] = s.day ? [fmt12(RISE), fmt12(SET)] : [fmt12(SET), fmt12(RISE)];
+  const n = 12, W = wid - 104, g = 3, sw = (W - g * (n - 1)) / n, hgt = 14;
+  const [c0, c1] = s.day ? ["#FFE6A6", "#F0B040"] : ["#D6EEFA", "#78BCE4"], gid = "sm" + (++UID), done = s.p * n;
+  const segs = Array.from({ length: n }, (_, i) => {
+    const lit = Math.max(0, Math.min(1, done - i)), x = i * (sw + g);
+    return `<path d="M${(x + 3).toFixed(1)} 0 H${(x + sw).toFixed(1)} L${(x + sw - 3).toFixed(1)} ${hgt} H${x.toFixed(1)} Z" fill="url(#${gid})" fill-opacity="${(.16 + lit * .84).toFixed(2)}" stroke="${c1}" stroke-opacity="${(.2 + lit * .4).toFixed(2)}" stroke-width="1" stroke-linejoin="round"/>`;
+  }).join("");
+  return `<div class="srow light" style="color:${pal.text}">
+    <div class="ev">${sunEvt(l, 26)}<span>${lt}</span></div>
+    <div class="mid"><svg width="${W}" height="${hgt}" viewBox="0 0 ${W} ${hgt}" style="overflow:visible"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs>${segs}</svg>
+      <div class="cap2"><b>${dur(s.left)}</b></div></div>
+    <div class="ev">${sunEvt(r, 26)}<span>${rt}</span></div></div>`;
+}// The scale is today's forecast low → high, rebuilt whenever the forecast updates, so it works the same below zero.
+// Edge cases: the range never shrinks below 4° (a flat day would make a jumpy needle); if the real temperature
+// steps outside the forecast, the scale stretches to include it; wide days label every 5° instead of every 2°.
+function tempRow(wid, pal, wx = WX.now) {
+  const t0 = wx.t; let a = Math.min(wx.lo, Math.floor(t0)), b = Math.max(wx.hi, Math.ceil(t0));
+  if (b - a < 4) { const m = (a + b) / 2; a = Math.floor(m - 2); b = a + 4; }
+  const lab = v => (v < 0 ? "−" : "") + Math.abs(v) + "°";
+  // the scale starts and ends clear of the end digits, however wide they are ("−12°" needs more room than "4°")
+  const L = 10 + lab(a).length * 8.5, Rr = 10 + lab(b).length * 8.5;
+  const step = b - a > 14 ? 5 : 2, p = (t0 - a) / (b - a), W = wid, X = q => q * (W - L - Rr) + L, nx = X(p), ticks = [], labels = [];
+  for (let x = a; x <= b; x++) { const q = (x - a) / (b - a), major = ((x % step) + step) % step === 0; ticks.push([q, major ? 7 : 4]); if (major && x !== a && x !== b) labels.push([q, lab(x)]); }
+  return `<div class="trow"><svg viewBox="0 0 ${W} 46" width="${W}" height="46">
+    <line x1="${L}" x2="${W - Rr}" y1="30" y2="30" stroke="${pal.text}" stroke-opacity=".4"/>
+    ${ticks.map(([q, l]) => `<line x1="${X(q).toFixed(1)}" x2="${X(q).toFixed(1)}" y1="${30 - l}" y2="30" stroke="${pal.text}" stroke-opacity=".7"/>`).join("")}
+    ${labels.filter(([q, s]) => Math.abs(X(q) - nx) > 14 + s.length * 4).map(([q, t]) => `<text x="${X(q).toFixed(1)}" y="15" text-anchor="middle" style="font:italic 500 12.5px 'Exo 2';fill:${pal.text}">${t}</text>`).join("")}
+    <text x="2" y="35" style="font:italic 700 16px 'Exo 2';fill:#7FC4F0">${lab(a)}</text>
+    <text x="${W - 2}" y="35" text-anchor="end" style="font:italic 700 16px 'Exo 2';fill:#FFC27A">${lab(b)}</text>
+    <rect x="${(nx - 1.3).toFixed(1)}" y="19" width="2.6" height="17" rx="1.3" fill="#FF8A3D"/>
+    <text x="${nx.toFixed(1)}" y="14" text-anchor="middle" style="font:italic 700 15px 'Exo 2';fill:#FFA05A">${lab(Math.round(t0))}</text>
+  </svg></div>`;
+}
+// ---- the clock radio (his pick: radio, brass, cyan by day / amber at night, flip, steady colon)
+// Symmetry as on a real flip clock: AM/PM is printed on the hour card's lower-left corner, so the three cards sit
+// centred in their window with equal margins; the date heads the dial window.
+const SHAPES = { radio: { w: 758, h: 214, time: [24, 24, 410, 166], dial: [446, 24, 288, 166], ch: 124, dw: 68 } };
+function clockEl(o) {
+  o = { shape: "radio", housing: "brass", colour: "daynight", change: "flip", colon: "steady", sun: "light", ...o };
+  const S = SHAPES.radio, top = o.housing === "wood" ? WOOD_TOP : 0, el = document.createElement("div");
+  el.className = "dc" + (o.change === "fade" ? " fade" : ""); el.style.width = S.w + "px"; el.style.height = (S.h + top) + "px";
+  el.innerHTML = `<div class="hs">${housingSvg(S.w, S.h + top, o.housing)}</div>`;
+  const win = (r, cls) => { const [x, y, w, h] = r; el.insertAdjacentHTML("beforeend", `<div class="glass ${cls}" style="left:${x}px;top:${y + top}px;width:${w}px;height:${h}px"></div>`); return el.lastElementChild; };
+  const tg = win(S.time, "tg"), dgw = win(S.dial, "dw");
+  const timeBox = document.createElement("div"); timeBox.className = "tw"; timeBox.style.setProperty("--ch", S.ch + "px"); timeBox.style.setProperty("--gap", "8px");
+  tg.appendChild(timeBox);
+  dgw.insertAdjacentHTML("beforeend", `<div class="dhead"></div><div class="dial"></div>`); const dhead = dgw.querySelector(".dhead"), dialBox = dgw.querySelector(".dial");
+  const hc = makeCard(2, S.dw, S.ch), colon = document.createElement("div"), m1 = makeCard(1, S.dw, S.ch), m2 = makeCard(1, S.dw, S.ch);
+  hc.insertAdjacentHTML("beforeend", `<span class="ampm"></span>`);
+  colon.className = "colon" + (o.colon === "pulse" ? " pulse" : ""); colon.innerHTML = "<i></i><i></i>";
+  timeBox.append(hc, colon, m1, m2);
+  const dialW = S.dial[2] - 32;
+  el.update = (d, first) => {
+    const Hn = d.getHours() + d.getMinutes() / 60, night = !(Hn >= RISE && Hn <= SET);
+    const pal = PAL[o.colour === "amber" || (o.colour === "daynight" && night) ? "amber" : "cyan"];
+    const h = String(d.getHours() % 12 || 12), mm = pad(d.getMinutes()), mode = first ? "instant" : o.change;
+    hc.set(h, pal, mode); m1.set(mm[0], pal, mode); m2.set(mm[1], pal, mode);
+    colon.querySelectorAll("i").forEach(i => i.style.background = `linear-gradient(${pal.lit[0]},${pal.lit[1]})`);
+    const am = hc.querySelector(".ampm"); am.textContent = d.getHours() >= 12 ? "PM" : "AM"; am.style.color = pal.text;
+    dhead.style.color = pal.text;
+    dhead.textContent = d.toLocaleDateString("en-CA", { weekday: "long" }) + " · " + d.getDate() + " " + d.toLocaleDateString("en-CA", { month: "long" });
+    dialBox.innerHTML = sunRow(o.sun, dialW, pal, d) + tempRow(dialW, pal);
+  };
+  return el;
+}
+
+// ===== framed PC monitor (sheet 26) =====
+function netRow(x, y, w) {
+  const el = document.createElement("div"); el.className = "net"; el.style.cssText += `left:${x}px;top:${y}px;width:${w}px`;
+  el.innerHTML = `<span>↓ <span class="dn"></span></span><span>↑ <span class="up"></span></span><svg height="22" viewBox="0 0 200 22" preserveAspectRatio="none"><path class="ar" fill="rgba(56,198,255,.10)"/><path class="ln" fill="none" stroke="#38C6FF" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+  const up = () => { const mx = Math.max(...SIM.net, 10), p = SIM.net.map((v, i) => `${i ? "L" : "M"}${(i / 59 * 200).toFixed(1)} ${(20 - v / mx * 18).toFixed(1)}`).join(" "); el.querySelector(".ln").setAttribute("d", p); el.querySelector(".ar").setAttribute("d", p + " L200 22 L0 22Z"); el.querySelector(".dn").innerHTML = rate(SIM.dn); el.querySelector(".up").innerHTML = rate(SIM.up); };
+  up(); SIM_SUBS.push(up); return el;
+}
+// layouts: dial positions [kind, x, y, size] inside the frame, plus the frame size and where network sits
+const LAYOUTS = {
+  row: { name: "Row of four", w: 486, h: 196, dials: [["CPU", 28, 26, 96], ["GPU", 138, 26, 96], ["RAM", 248, 26, 96], ["DISK", 358, 26, 96]], net: [34, 140, 418] },
+  grid: { name: "2 × 2", w: 270, h: 306, dials: [["CPU", 30, 26, 96], ["GPU", 142, 26, 96], ["RAM", 30, 134, 96], ["DISK", 142, 134, 96]], net: [34, 250, 204] },
+  pair: { name: "Big pair + small pair", w: 432, h: 238, dials: [["CPU", 28, 28, 124], ["GPU", 164, 28, 124], ["RAM", 314, 22, 72], ["DISK", 314, 100, 72]], net: [34, 184, 366] },
+};
+function frame(key, housing = "brass") {
+  const L = LAYOUTS[key], top = housing === "wood" ? WOOD_TOP : 0, el = document.createElement("div"); el.className = "pf";
+  el.style.width = L.w + "px"; el.style.height = (L.h + top) + "px";
+  el.innerHTML = `<div class="hs">${housingSvg(L.w, L.h + top, housing)}</div>`;
+  if (housing === "dark") el.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:18px;right:18px;top:${top + L.net[1] - 12}px;height:1px;background:linear-gradient(90deg,transparent,rgba(221,184,112,.6),transparent)"></div>`);
+  const ds = L.dials.map(([k, x, y, s]) => { const d = dialEl(k, s, "round"); d.style.position = "absolute"; d.style.left = x + "px"; d.style.top = (y + top) + "px"; el.appendChild(d); return [k, d]; });
+  el.appendChild(netRow(L.net[0], L.net[1] + top, L.net[2]));
+  const up = () => ds.forEach(([k, d]) => d.set(SIM[k], SIM.VRAM)); up(); SIM_SUBS.push(up);
+  return el;
+}
+
+
+</script>
+<style>
+:root{--ink:#1a1532;--ink2:#241e44;--cloud:#fcf9f1;--lilac:#b8b3ca;--gold:#fbcd5e;--goldhi:#fff0c4;--aqua:#7feee4;--gi:#fc904f;--gideep:#e8603a;--pale:#bcd9ec;--well:#04102e}
+*{box-sizing:border-box}
+body{margin:0;background:#120e22;color:var(--cloud);font-family:"Exo 2",sans-serif;padding:0 28px 80px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-style:italic;font-weight:700;font-size:28px;margin:26px 0 6px}
+.lede{color:var(--lilac);font-size:15px;margin:0 0 6px;max-width:900px;line-height:1.5}
+h2{font-style:italic;font-weight:600;font-size:19px;margin:38px 0 4px;color:var(--gold)}
+.cap{font-style:italic;font-size:14px;color:var(--lilac);margin:0 0 12px;max-width:980px;line-height:1.45}
+.foot{font-style:italic;font-size:13px;color:var(--lilac);margin-top:40px;opacity:.85}
+
+/* the picker: sheet 15's bar */
+#pick{position:sticky;top:0;z-index:50;margin:0 -28px;padding:12px 28px 10px;background:rgba(18,14,34,.94);box-shadow:0 1px 0 rgba(233,201,162,.35)}
+#pick .rows{display:flex;gap:34px;flex-wrap:wrap;max-width:1320px;margin:0 auto;align-items:flex-end}
+#pick .grp b{display:block;font:italic 600 13px "Exo 2";color:var(--gold);margin:0 0 6px}
+#pick .ch{display:flex;gap:8px}
+#pick button{all:unset;cursor:default;padding:7px 12px 6px;border-radius:9px;background:#1a1532;box-shadow:inset 0 0 0 1.5px #2f2856;font:italic 600 13px "Exo 2";color:var(--lilac);transition:box-shadow .18s ease,color .18s ease}
+#pick button:hover{color:var(--cloud)}
+#pick button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+#pick button.on{color:var(--cloud);box-shadow:inset 0 0 0 2px var(--gold),0 0 10px rgba(251,205,94,.35)}
+
+/* the sky, at 1:1 */
+.scr{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#0b3a8a url(/private-art/sansui-noon.jpg) 0 0/1920px 1080px no-repeat}
+.scr.night{background-image:url(/private-art/sansui-night.jpg);background-color:#101a4a}
+.crop{position:relative;overflow:hidden;border-radius:6px;flex:none}
+.scroll{overflow-x:auto;padding-bottom:4px}
+.fit{position:relative;width:100%;overflow:hidden;border-radius:6px}
+.fit>.scr{transform-origin:0 0}
+.mark{position:absolute;border:1.5px dashed rgba(252,249,241,.55);border-radius:4px;pointer-events:none}
+
+/* the widget */
+.mon{position:absolute;cursor:default}
+.mon>.hs{position:absolute;inset:0}
+.mon .hs .halo{transition:opacity .3s ease}
+.mon .hs .halo{opacity:.55}
+.mon:hover .hs .halo,.mon.lit .hs .halo{opacity:1;transition-duration:.14s}
+.dnum{transition:fill .3s ease}
+/* the app's name: the same parchment plate in the gold rail as the ball names (sheet 23, way B, his pick) */
+.plate{position:absolute;height:38px;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  opacity:0;transform:translateY(-4px);transition:opacity .15s cubic-bezier(.5,0,.75,0),transform .15s cubic-bezier(.5,0,.75,0)}
+.plate canvas{image-rendering:pixelated;display:block}
+.plate.on{opacity:1;transform:none;transition:opacity .26s cubic-bezier(.32,.72,0,1),transform .26s cubic-bezier(.32,.72,0,1)}
+.heat{position:absolute;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--well);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(127,238,228,.16);color:rgba(188,217,236,.28);transition:color .3s ease,box-shadow .3s ease}
+.heat svg{display:block;transition:filter .3s ease}
+.heat b{font:italic 600 15px "Exo 2";color:var(--gold)}
+.heat.on{color:var(--gold);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(251,205,94,.6),0 0 10px rgba(251,205,94,.3)}
+.heat.on svg{filter:drop-shadow(0 0 4px rgba(251,205,94,.8))}
+.net b{color:var(--aqua)!important}
+.night .net b{color:var(--gold)!important}
+
+/* the detail panel: the kit's housing, game menu inside */
+.pan{position:absolute;z-index:6;opacity:0;transform:translateX(8px);pointer-events:none;transition:opacity .16s cubic-bezier(.5,0,.75,0),transform .16s cubic-bezier(.5,0,.75,0)}
+.pan.open{opacity:1;transform:none;pointer-events:auto;transition:opacity .28s cubic-bezier(.32,.72,0,1),transform .28s cubic-bezier(.32,.72,0,1)}
+.pan>.hs{position:absolute;inset:0}
+.pan .in{position:absolute;inset:26px 30px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;margin:0 8px 4px;font:italic 600 16px "Exo 2";color:var(--cloud)}
+.hd b{font-weight:600;font-size:15px}
+.r{display:grid;grid-template-columns:1fr 92px 58px;align-items:center;gap:10px;height:28px;padding:0 8px;border-radius:8px;font-size:14.5px;color:var(--cloud);transition:background .12s ease}
+.r:hover{background:rgba(251,205,94,.12);box-shadow:inset 0 0 0 1.5px rgba(251,205,94,.6)}
+.r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .n i{font-size:12.5px;color:var(--pale);opacity:.75;margin-left:8px}
+.r .bar{position:relative;height:7px;border-radius:4px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.r .bar u{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.r .v{text-align:right;font-style:italic;font-weight:600}
+.r.hot .n{color:#ffd9c8}
+.hr{height:1px;margin:12px 4px;background:linear-gradient(90deg,transparent,rgba(251,205,94,.6),transparent)}
+.hist{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.wl{position:relative;height:80px;border-radius:14px;padding:3px;background:linear-gradient(#ffe6a3,#d9a53a 45%,#7a5214);box-shadow:0 1px 0 rgba(0,0,0,.6)}
+.wl .gl{position:relative;width:100%;height:100%;border-radius:11px;overflow:hidden;background:radial-gradient(130% 160% at 50% -20%,#17519a,#0c2f68 48%,#061a42 100%);box-shadow:inset 0 3px 8px rgba(2,8,26,.75),inset 0 1px 0 rgba(127,238,228,.15)}
+.wl .lb{position:absolute;left:11px;top:7px;font:italic 500 12.5px "Exo 2";color:var(--pale)}
+.wl .vl{position:absolute;right:11px;top:5px;font:italic 600 15px "Exo 2";color:var(--aqua)}
+.night .wl .vl{color:var(--gold)}
+.wl svg{position:absolute;left:8px;right:8px;bottom:7px}
+.facts{display:flex;gap:8px;justify-content:space-between}
+.pill{display:flex;align-items:baseline;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:var(--well);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(127,238,228,.16);
+  font:italic 12.5px "Exo 2";color:var(--pale);line-height:30px;white-space:nowrap}
+.pill b{font-weight:600;font-size:14px;color:var(--cloud)}
+.pill.warm b{color:var(--gold)}
+
+/* the four states */
+.states{display:grid;grid-template-columns:180px 518px 518px;gap:14px 16px;align-items:center}
+.states .ch{font:italic 600 15px "Exo 2";color:var(--cloud)}
+.states .rh{font:italic 600 15px "Exo 2";color:var(--cloud);line-height:1.35}
+.states .rh span{display:block;font-weight:400;font-size:13px;color:var(--lilac);margin-top:4px}
+
+/* the hold strip */
+.hold{position:relative;width:1000px;height:262px}
+.hold>.hs{position:absolute;inset:0}
+.hold svg.plot{position:absolute;left:0;top:0;cursor:default}
+.hold .ax{font:italic 500 12.5px "Exo 2";fill:var(--pale)}
+.hold .lab{font:italic 600 13.5px "Exo 2";fill:var(--cloud)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.mon.night>.hs,.pan.night>.hs,body.night .dc>.hs{filter:brightness(.78) saturate(.92)}
+html,body{background:transparent!important;margin:0!important;padding:0!important;overflow:hidden;user-select:none}
+</style></head><body>
+<script>
+// ---- the name plate, lifted from the live balls.js (sheet 23, way B)
+  const G = {
+  S:[".####","#....","#....",".###.","....#","....#","####."], P:["####.","#...#","#...#","####.","#....","#....","#...."],
+  J:["..###","...#.","...#.","...#.","...#.","#..#.",".##.."], N:["#...#","##..#","#.#.#","#..##","#...#","#...#","#...#"],
+  D:["###..","#..#.","#...#","#...#","#...#","#..#.","###.."], R:["####.","#...#","#...#","####.","#.#..","#..#.","#...#"],
+  a:[".....",".....",".###.","....#",".####","#...#",".####"], b:["#....","#....","####.","#...#","#...#","#...#","####."],
+  c:[".....",".....",".###.","#....","#....","#....",".###."], d:["....#","....#",".####","#...#","#...#","#...#",".####"],
+  e:[".....",".....",".###.","#...#","#####","#....",".###."], f:["..##.",".#...","####.",".#...",".#...",".#...",".#..."],
+  g:[".....",".....",".####","#...#","#...#","#...#",".####","....#",".###."], h:["#....","#....","####.","#...#","#...#","#...#","#...#"],
+  i:["#",".","#","#","#","#","#"], j:["..#","...",".##","..#","..#","..#","..#","#.#",".#."],
+  k:["#...","#...","#..#","#.#.","##..","#.#.","#..#"], n:[".....",".....","####.","#...#","#...#","#...#","#...#"],
+  o:[".....",".....",".###.","#...#","#...#","#...#",".###."], p:[".....",".....","####.","#...#","#...#","#...#","####.","#....","#...."],
+  r:["....","....","#.##","##..","#...","#...","#..."], s:["....","....",".###","#...",".##.","...#","###."],
+  t:["#...","#...","###.","#...","#...","#..#",".##."], u:[".....",".....","#...#","#...#","#...#","#..##",".##.#"],
+  w:[".....",".....","#...#","#...#","#.#.#","#.#.#",".#.#."],
+    "A":[".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], "B":["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."], "C":[".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."], "E":["#####", "#....", "#....", "####.", "#....", "#....", "#####"], "F":["#####", "#....", "#....", "####.", "#....", "#....", "#...."], "G":[".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."], "H":["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], "I":["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"], "K":["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"], "L":["#....", "#....", "#....", "#....", "#....", "#....", "#####"], "M":["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"], "O":[".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "Q":[".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"], "T":["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."], "U":["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "V":["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."], "W":["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"], "X":["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"], "Y":["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."], "Z":["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"], "l":["##", ".#", ".#", ".#", ".#", ".#", "###"], "m":[".....", ".....", "##.#.", "#.#.#", "#.#.#", "#.#.#", "#...#"], "q":[".....", ".....", ".####", "#...#", "#...#", "#...#", ".####", "....#", "....#"], "v":[".....", ".....", "#...#", "#...#", "#...#", ".#.#.", "..#.."], "x":[".....", ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#"], "y":[".....", ".....", "#...#", "#...#", "#...#", "#...#", ".####", "....#", ".###."], "z":[".....", ".....", "#####", "...#.", "..#..", ".#...", "#####"], ".":[".", ".", ".", ".", ".", ".", "#"], "-":["...", "...", "...", "###", "...", "...", "..."], "_":[".....", ".....", ".....", ".....", ".....", ".....", "#####"], 
+  0:[".###.","#...#","#..##","#.#.#","##..#","#...#",".###."], 1:["..#..",".##..","..#..","..#..","..#..","..#..",".###."],
+  2:[".###.","#...#","....#","...#.","..#..",".#...","#####"], 3:["####.","....#","....#",".###.","....#","....#","####."],
+  4:["...#.","..##.",".#.#.","#..#.","#####","...#.","...#."], 5:["#####","#....","####.","....#","....#","#...#",".###."],
+  6:[".###.","#....","#....","####.","#...#","#...#",".###."], 7:["#####","....#","...#.","..#..",".#...",".#...",".#..."],
+  8:[".###.","#...#","#...#",".###.","#...#","#...#",".###."], 9:[".###.","#...#","#...#",".####","....#","....#",".###."] };
+const textW = t => [...t].reduce((w, ch) => w + (G[ch] ? G[ch][0].length : 3) + 1, -1);
+const K = { ink: "#150F2B", g0: "#5a3a10", g1: "#b0801f", g2: "#fbcd5e", g3: "#ffe6a3", p0: "#e9d6ae", p1: "#f3e5c3", p2: "#fbf1da", brown: "#4a2a14" };
+function plate(name) {
+  const W = textW(name) + 18, H = 19, c = document.createElement("canvas"); c.width = W; c.height = H; c.style.width = W * 2 + "px"; c.style.height = H * 2 + "px";
+  const x = c.getContext("2d"), R = (col, X, Y, w, h) => { x.fillStyle = col; x.fillRect(X, Y, w, h); };
+  // the gold rail: outline, a 3-px tube (dark, light, dark), a dark groove; joints every 18 px; stepped corners
+  R(K.ink, 2, 0, W - 4, H); R(K.ink, 0, 2, W, H - 4); R(K.ink, 1, 1, W - 2, H - 2);
+  [[K.g1, 1], [K.g2, 2], [K.g0, 3]].forEach(([col, i]) => { R(col, i + 1, i, W - 2 * i - 2, H - 2 * i); R(col, i, i + 1, W - 2 * i, H - 2 * i - 2); });
+  R(K.g3, 3, 1, W - 6, 1);
+  for (let jx = 14; jx < W - 8; jx += 18) { R(K.g0, jx, 1, 1, 3); R(K.g0, jx, H - 4, 1, 3); }
+  R(K.ink, 4, 4, W - 8, H - 8);
+  const bands = [K.p2, K.p1, K.p1, K.p0];   // parchment, lit from above in a few flat bands
+  for (let i = 0; i < H - 8; i++) R(bands[Math.min(3, Math.floor(i / (H - 8) * 4))], 4, 4 + i, W - 8, 1);
+  R("rgba(255,255,255,.55)", 5, 4, W - 10, 1);
+  let cx = 9; x.fillStyle = K.brown;
+  for (const ch of name) { const g = G[ch]; if (!g) { cx += 4; continue; }
+    g.forEach((row, ry) => [...row].forEach((v, rx) => { if (v === "#") x.fillRect(cx + rx, 5 + ry, 1, 1); })); cx += g[0].length + 1; }
+  return c;
+}
+function setPlate(el, name) { if (el.dataset.n === name) return; el.dataset.n = name; el.innerHTML = ""; el.appendChild(plate(name)); }
+
+// ===================== the Mac frame: the kit re-lit (sheet 15's relight, new ramps) =====================
+// ---- the PC kit's colours, sorted by what each one is (lifted from sheet 15)
+const ROLE = {
+  rail: "DDBB76 C9A45E 9E7C44 7A5D30 7C5E2C E9C982 C9A35F 6E5226 E2C27E B8924C 5E4A28 7C6230 C39C56 AE8A48 3A2C16 46321A 3A2913 F2D79A FFF3D2 2A1C0A D2AF6A 1B140A D6B26C A9864A F6E0A6 3B2E18 DDB870 6A4429 4A2E1B 2E1C10 C99A6A 221,184,112",
+  light: "38C6FF C4F2FF A6E7FB F1FBFE 5FB9CE 1683B8 7FD3F5 2A6E96 14415F 8FD6EE 5CCDF3 D2F6FF 62BEE6 7FDDF9 BFE3F0 5CD8FF C8F3FF 22A6E0 8FE0F2 3C88AE 1A5C82 2E6A86 8FB6C8 A9CFE0 5FA8C8 56,198,255 127,211,245 95,173,211 170,210,235 160,205,230",
+  stone: "1B4C70 0F304A 081723 1A3A55 0F2840 0A1D30 24425D 1B3550 183049 142941 0E3150 0B2740 06121C 10202A 16293A 0E1D2B 09141F 050B12 5E87A6 7FA8BF 8EA6B3 5F86A0 0B1B28 1D3A50 0A1620 0F1D28 0B151D 071019 070D12 3A8FC4 3C86B4 2,8,16 4,12,22 8,18,26 4,10,16",
+};
+// ---- the Mac's own material, the one the live strip and dock wear (kit.js = sheet 15 relit with MATS.cream):
+// cream enamel rail with gi orange joints, carnelian gems that light gold, lit ink-violet glass with lilac contours.
+const NIMBUS = {
+  // copper-brass (1 Dec, his words: "it's meant to be copper brass, it has those sections, braided almost"):
+  // ShrineDock's own sectioned brass tube (plates of slightly different tone, dark joints, light down the middle),
+  // warmed toward copper. The light stays warm gold, never white, so it never glares.
+  rail: ["#2a1206", "#7a3c18", "#b8763a", "#dca45c", "#f2cf8a"],
+  light: ["#5a3a10", "#b0801f", "#fbcd5e", "#ffe6a3", "#fffaf0"],
+  stone: ["#150F2B", "#1a1532", "#2f2856", "#6b6394", "#b8b3ca"],
+  gem: ["#FFF1E6", "#ffc49a", "#fc904f", "#e8603a", "#f4b48a"],
+  dim: ["#f7d3bd", "#e8946a", "#c2552e", "#8a3a20", "#c27a5a"],
+  lit: ["#FFFFFF", "#fff0c4", "#fbcd5e", "#e0a52e", "#ffe6a3"],
+};
+const WORDS = { C4F2FF: "#fcf9f1", A9CFE0: "#b8b3ca", BFE3F0: "#fcf9f1", "8FD6EE": "#fcf9f1", "5FA8C8": "#b8b3ca", "38C6FF": "#7feee4",
+  "56,198,255": [127, 238, 228], "127,211,245": [184, 179, 202], "95,173,211": [184, 179, 202], "170,210,235": [184, 179, 202], "160,205,230": [184, 179, 202] };
+const grad = (id, stops, kind = "radialGradient", attrs = 'cx=".5" cy=".5" r=".5" fx=".36" fy=".3"') => `<${kind} id="${id}" ${attrs}>${stops.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op != null ? ` stop-opacity="${op}"` : ""}/>`).join("")}</${kind}>`;
+const gemStops = c => [[0, c[0]], [.22, c[1]], [.55, c[2]], [.86, c[3]], [1, c[4]]];
+const hexRgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = ([r, g, b]) => (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+const ckey = c => c.join(",");
+function table(M) {
+  const map = {};
+  for (const role of ["rail", "light", "stone"]) {
+    const list = ROLE[role].split(" ").map(s => s.includes(",") ? s.split(",").map(Number) : hexRgb(s));
+    const ls = list.map(lum), lo = Math.min(...ls), hi = Math.max(...ls), ramp = M[role].map(h => hexRgb(h.slice(1)));
+    list.forEach((c, i) => { const p = (ls[i] - lo) / (hi - lo) * 4, a = Math.min(3, Math.floor(p)), t = p - a; map[ckey(c)] = ramp[a].map((v, j) => Math.round(v + (ramp[a + 1][j] - v) * t)); });
+  }
+  for (const [k, v] of Object.entries(WORDS)) map[k.includes(",") ? k : ckey(hexRgb(k))] = Array.isArray(v) ? v : hexRgb(v.slice(1));
+  return map;
+}
+function relight(txt) {
+  const M = NIMBUS;
+  txt = txt
+    .replace(/<radialGradient id="gemCore" [\s\S]*?<\/radialGradient>/, grad("gemCore", gemStops(M.gem)))
+    .replace(/<radialGradient id="gemCoreDim" [\s\S]*?<\/radialGradient>/, grad("gemCoreDim", gemStops(M.dim)))
+    .replace(/<radialGradient id="gemCoreLit" [\s\S]*?<\/radialGradient>/, grad("gemCoreLit", gemStops(M.lit)))
+    .replace(/<radialGradient id="gemHalo">[\s\S]*?<\/radialGradient>/, grad("gemHalo", [[0, "#fbcd5e", .75], [.45, "#fbcd5e", .25], [1, "#fbcd5e", 0]], "radialGradient", ""))
+    .replace(/<linearGradient id="bevelTop" [\s\S]*?<\/linearGradient>/, grad("bevelTop", [[0, "#b8b3ca", .85], [.5, "#6b6394", .5], [1, "#41377c", .4]], "linearGradient", 'x1="0" y1="0" x2="0" y2="1"'))
+    .replace(/stop-color="#38C6FF" stop-opacity="\.28"/, 'stop-color="#fbcd5e" stop-opacity=".22"')
+    // gauges aqua -> gold -> gi red (sheet 07); the research's levels: gold from 60, red over 80
+    .replace('calm: ["#38C6FF", "#FFFFFF"], warm: ["#E4B860", "#FFECC4"], hot: ["#FF6E40", "#FFD6C4"]', 'calm: ["#7feee4", "#fcf9f1"], warm: ["#fbcd5e", "#fff0c4"], hot: ["#e8603a", "#ffd9c8"]')
+    .replace('CPU: [60, 85], GPU: [60, 85]', 'CPU: [60, 80.5], GPU: [60, 80.5], MEMORY: [101, 101]')
+    .replace('kind == "GPU" ?', 'false ?') // the MacBook's Intel graphics share memory: no VRAM ring
+    // radio clock: aqua digits by day, gold at night
+    .replace('cyan: { lit: ["#D2F6FF", "#5CCDF3"], ghost: "#62BEE6", ind: "#7FDDF9", text: "#BFE3F0" }', 'cyan: { lit: ["#e6fffb", "#7feee4"], ghost: "#7feee4", ind: "#7feee4", text: "#fcf9f1" }')
+    .replace('amber: { lit: ["#FFE6B4", "#F09A30"], ghost: "#F0A040", ind: "#FFC062", text: "#F1D9B4" }', 'amber: { lit: ["#fff0c8", "#fbcd5e"], ghost: "#fbcd5e", ind: "#fbcd5e", text: "#fcf9f1" }');
+  const T = table(M);
+  return txt.replace(/#([0-9a-fA-F]{6})(?![0-9a-zA-Z])/g, (m, h) => { const c = T[ckey(hexRgb(h))]; return c ? "#" + c.map(v => v.toString(16).padStart(2, "0")).join("") : m; })
+    .replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g, (m, r, g, b) => { const c = T[[r, g, b].join(",")]; return c ? m.slice(0, m.indexOf("(") + 1) + c.join(",") : m; });
+}
+function addCss(t) { const s = document.createElement("style"); s.textContent = t; document.head.appendChild(s); }
+
+// ===================== this sheet =====================
+const AQUA = "#7feee4", GOLD = "#fbcd5e";
+// placeholder readings for each state (memory is pressure, on Apple's levels)
+const STATES = {
+  calm: { cpu: 22, mem: 38, memL: "normal", gpu: 14, heat: 0, hot: null },
+  busy: { cpu: 31, mem: 67, memL: "warning", gpu: 18, heat: 0, hot: null },
+  hot: { cpu: 92, mem: 44, memL: "normal", gpu: 21, heat: 0, hot: { g: "CPU", app: "Claude" } },
+  heat: { cpu: 41, mem: 40, memL: "normal", gpu: 16, heat: 61, hot: null },
+};
+const ROWNAME = { calm: ["Calm", "All aqua."], busy: ["One busy", "Memory pressure at Apple's warning level turns gold."], hot: ["One too hot", "CPU over 80% for 10 s turns red. The app using the most shows under it."], heat: ["Slowed by heat", "The heat mark lights gold with the Mac's top speed."] };
+// top 5 by CPU (% of the whole Mac) and by memory (GB), helpers counted in their app
+const TOP = {
+  calm: { cpu: [["Hammerspoon", 1, 6], ["WindowServer", 1, 5], ["Claude", 6, 4], ["Safari", 5, 3], ["Finder", 1, 1]], mem: [["Claude", 6, 1.9], ["Safari", 5, 1.2], ["WindowServer", 1, .6], ["Hammerspoon", 1, .3], ["Finder", 1, .2]], swap: .4, comp: .9, rd: 1.2, wr: .4 },
+  busy: { cpu: [["Claude", 6, 12], ["WindowServer", 1, 8], ["Hammerspoon", 1, 5], ["Safari", 5, 3], ["Finder", 1, 1]], mem: [["Claude", 7, 2.8], ["Safari", 6, 1.9], ["WindowServer", 1, .7], ["Hammerspoon", 1, .3], ["Finder", 1, .2]], swap: 1.1, comp: 1.8, rd: 9.6, wr: 4.1 },
+  hot: { cpu: [["Claude", 6, 58], ["WindowServer", 1, 14], ["Hammerspoon", 1, 7], ["Safari", 5, 6], ["kernel_task", 1, 4]], mem: [["Claude", 6, 2.2], ["Safari", 5, 1.2], ["WindowServer", 1, .6], ["Hammerspoon", 1, .3], ["Finder", 1, .2]], swap: .6, comp: 1.0, rd: 2.4, wr: .8 },
+  heat: { cpu: [["Claude", 6, 18], ["WindowServer", 1, 9], ["Hammerspoon", 1, 6], ["Safari", 5, 4], ["Finder", 1, 1]], mem: [["Claude", 6, 2.0], ["Safari", 5, 1.2], ["WindowServer", 1, .6], ["Hammerspoon", 1, .3], ["Finder", 1, .2]], swap: .5, comp: .9, rd: 1.6, wr: .5 },
+};
+const lvl = (k, v, memL) => k === "MEMORY" ? { normal: "calm", warning: "warm", critical: "hot" }[memL] : v > 80 ? "hot" : v >= 60 ? "warm" : "calm";
+const tone = st => ({ calm: AQUA, warm: GOLD, hot: "#e8603a" })[st];
+function seeded2(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function series(base, spread, seed, n = 30) { const r = seeded2(seed); let v = base; return Array.from({ length: n }, () => (v = Math.max(1, Math.min(99, v + (r() - .5) * spread + (base - v) * .25)))); }
+function netSeries(seed, n = 30) { const r = seeded2(seed); return Array.from({ length: n }, () => r() < .1 ? 20 + r() * 90 : .1 + r() * .6); }
+function model(k, seed = 1) {
+  const s = STATES[k];
+  return { ...s, key: k, h: { cpu: series(s.cpu, 10, seed), mem: series(s.mem, 3, seed + 1), gpu: series(s.gpu, 6, seed + 2) }, net: netSeries(seed + 3), dn: .4, up: .1 };
+}
+function paint(d, v, st, night) {
+  const lk = (d.querySelector('.dlbl') || {}).textContent; if (window.__lv && lk && window.__lv[lk.trim().toUpperCase()]) st = window.__lv[lk.trim().toUpperCase()];
+  d.set(v);
+  const [c, t] = TONES[st];
+  d.querySelectorAll(".arc.main,.arc.halo").forEach(a => a.style.stroke = c);
+  d.querySelector(".dnum").style.fill = st === "calm" ? (night ? GOLD : AQUA) : t;
+}
+const THERM = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.6V5.2a2 2 0 0 1 4 0v8.4a4 4 0 1 1-4 0z"/><path d="M12 9v7.2"/><path d="M16.8 6h1.8M16.8 9h1.2"/></svg>`;
+
+// ---- the widget: sheet 15's "pair" layout, two big dials and a small one, the kit's net row underneath.
+// The small pair's second place holds the heat mark; under each dial is room for the app's name when it's red.
+const MW = 432, MH = 232;
+const DIALS = [["CPU", 28, 20, 124], ["MEMORY", 164, 20, 124], ["GPU", 318, 22, 72]];
+const PLATES = { CPU: [31, 150, 118], MEMORY: [167, 150, 118], GPU: [306, 100, 96] };
+function monitor() {
+  const el = document.createElement("div"); el.className = "mon"; el.style.width = MW + "px"; el.style.height = MH + "px";
+  el.innerHTML = `<div class="hs">${housingSvg(MW, MH, "brass")}</div>`;
+  const dl = {};
+  DIALS.forEach(([k, x, y, s]) => { const d = dialEl(k, s, "round"); d.style.position = "absolute"; d.style.left = x + "px"; d.style.top = y + "px"; if (k === "MEMORY") Object.assign(d.querySelector(".dlbl").style, { fontSize: "9.6px", letterSpacing: ".4px" }); el.appendChild(d); dl[k] = d; });
+  const pl = {};
+  Object.entries(PLATES).forEach(([k, [x, y, w]]) => { el.insertAdjacentHTML("beforeend", `<div class="plate" style="left:${x}px;top:${y}px;width:${w}px"></div>`); pl[k] = el.lastElementChild; });
+  el.insertAdjacentHTML("beforeend", `<div class="heat" style="left:306px;top:136px;width:96px">${THERM}<b></b></div>`);
+  const heat = el.lastElementChild;
+  el.insertAdjacentHTML("beforeend", `<div class="net" style="left:34px;top:186px;width:364px"><span>↓ <span class="dn"></span></span><span>↑ <span class="up"></span></span><svg height="22" viewBox="0 0 200 22" preserveAspectRatio="none"><path class="ar" fill="rgba(127,238,228,.12)"/><path class="ln" fill="none" stroke="${AQUA}" stroke-width="1.6" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px rgba(127,238,228,.7))"/></svg></div>`);
+  const net = el.lastElementChild;
+  el.render = (m, night) => {
+    el.classList.toggle("night", night);
+    paint(dl.CPU, m.cpu, lvl("CPU", m.cpu), night);
+    paint(dl.MEMORY, m.mem, lvl("MEMORY", m.mem, m.memL), night);
+    paint(dl.GPU, m.gpu, lvl("GPU", m.gpu), night);
+    for (const k in pl) { const on = !!(m.hot && m.hot.g === k); if (on) setPlate(pl[k], m.hot.app); pl[k].classList.toggle("on", on); }
+    heat.classList.toggle("on", !!m.heat); if (m.heat) heat.querySelector("b").textContent = m.heat + "%"; else heat.querySelector("b").textContent = "";
+    const mx = Math.max(...m.net, 10), n = m.net.length - 1, p = m.net.map((v, i) => `${i ? "L" : "M"}${(i / n * 200).toFixed(1)} ${(20 - v / mx * 18).toFixed(1)}`).join(" ");
+    net.querySelector(".ln").setAttribute("d", p); net.querySelector(".ar").setAttribute("d", p + " L200 22 L0 22Z");
+    net.querySelector(".dn").innerHTML = rate(m.dn); net.querySelector(".up").innerHTML = rate(m.up);
+  };
+  return el;
+}
+
+// ---- the detail panel, behind a tap: the kit's housing, a game menu inside
+const PW = 760, PH = 384;
+function spark(vals, w, h, kind, st) {
+  const n = vals.length - 1, mx = kind === "net" ? Math.max(...vals, 10) : 100, X = i => (i / n * w).toFixed(1), Y = v => (h - v / mx * (h - 2)).toFixed(1);
+  const d = vals.map((v, i) => `${i ? "L" : "M"}${X(i)} ${Y(v)}`).join(" "), id = "sp" + (++UID);
+  let stroke = AQUA, guides = "";
+  if (kind === "pct") {
+    const y60 = +Y(60), y80 = +Y(80);
+    stroke = `url(#${id})`;
+    guides = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${h}"><stop offset="${y80 / h}" stop-color="#e8603a"/><stop offset="${y80 / h}" stop-color="${GOLD}"/><stop offset="${y60 / h}" stop-color="${GOLD}"/><stop offset="${y60 / h}" stop-color="${AQUA}"/></linearGradient></defs>
+      <line x1="0" x2="${w}" y1="${y60}" y2="${y60}" stroke="${GOLD}" stroke-opacity=".35" stroke-dasharray="2 4"/><line x1="0" x2="${w}" y1="${y80}" y2="${y80}" stroke="#e8603a" stroke-opacity=".45" stroke-dasharray="2 4"/>`;
+  } else if (kind === "mem") stroke = tone(st);
+  const glow = kind === "mem" ? tone(st) : AQUA;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${guides}<path d="${d} L${w} ${h} L0 ${h}Z" fill="${glow}" fill-opacity=".1"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px ${glow}99)"/></svg>`;
+}
+function panel() {
+  const el = document.createElement("div"); el.className = "pan"; el.style.width = PW + "px"; el.style.height = PH + "px";
+  el.innerHTML = `<div class="hs">${housingSvg(PW, PH, "brass")}</div><div class="in"></div>`;
+  const inn = el.querySelector(".in"); let built = "";
+  el.render = (m, night) => {
+    el.classList.toggle("night", night);
+    const T = TOP[m.key], cst = lvl("CPU", m.cpu), mst = lvl("MEMORY", m.mem, m.memL), mword = { normal: "Normal", warning: "Warning", critical: "Critical" }[m.memL];
+    const sig = m.key + night;
+    if (sig !== built) { // words land once per state and hold still; only the live lines below move
+      built = sig;
+      const row = (name, helpers, val, w, col, hot) => `<div class="r${hot ? " hot" : ""}"><span class="n">${name}${helpers > 1 ? `<i>${helpers} helpers</i>` : ""}</span><span class="bar"><u style="width:${w}%;background:${col};box-shadow:0 0 6px ${col}88"></u></span><span class="v">${val}</span></div>`;
+      const cpuRows = T.cpu.map(([n, hp, v], i) => { const hot = i === 0 && cst === "hot"; return row(n, hp, v + "%", v, hot ? "#e8603a" : AQUA, hot); }).join("");
+      const memRows = T.mem.map(([n, hp, v], i) => row(n, hp, v.toFixed(1) + " GB", v / 3 * 100, i === 0 && mst !== "calm" ? tone(mst) : AQUA, false)).join("");
+      inn.innerHTML = `<div class="cols"><div><div class="hd"><span>CPU</span><b class="hc"></b></div>${cpuRows}</div><div><div class="hd"><span>Memory</span><b style="color:${tone(mst)}">${mword}</b></div>${memRows}</div></div>
+        <div class="hr"></div>
+        <div class="hist">${["CPU", "Memory", "GPU", "Network"].map(k => `<div class="wl" data-k="${k}"><div class="gl"><span class="lb">${k}</span><span class="vl"></span><div class="sp"></div></div></div>`).join("")}</div>
+        <div class="hr"></div>
+        <div class="facts"><span class="pill">Swap <b>${T.swap.toFixed(1)} GB</b></span><span class="pill">Compressed <b>${T.comp.toFixed(1)} GB</b></span><span class="pill">Disk read <b>${T.rd} MB/s</b></span><span class="pill">Disk write <b>${T.wr} MB/s</b></span><span class="pill${m.heat ? " warm" : ""}">Top speed <b>${m.heat ? m.heat : 100}%</b></span></div>`;
+    }
+    const hc = inn.querySelector(".hc"); hc.textContent = Math.round(m.cpu) + "%"; hc.style.color = cst === "calm" ? (night ? GOLD : AQUA) : tone(cst);
+    const W = (PW - 60 - 36) / 4 - 22, H = 38;
+    const set = (k, val, svg) => { const w = inn.querySelector(`.wl[data-k="${k}"]`); w.querySelector(".vl").innerHTML = val; w.querySelector(".sp").innerHTML = svg; };
+    set("CPU", Math.round(m.cpu) + "%", spark(m.h.cpu, W, H, "pct"));
+    set("Memory", Math.round(m.mem) + "%", spark(m.h.mem, W, H, "mem", mst));
+    set("GPU", Math.round(m.gpu) + "%", spark(m.h.gpu, W, H, "pct"));
+    set("Network", rate(m.dn).replace(/<\/?b>/g, ""), spark(m.net, W, H, "net"));
+  };
+  return el;
+}
+
+// ---- a whole Sansui screen at 1:1, with the clock, the widget and its panel where they really sit
+const POS = { clock: [1920 - 46 - 758, 96], mon: [1920 - 46 - MW, 336], pan: [1920 - 46 - MW - 18 - PW, 336] };
+function screen(o = {}) {
+  const sc = document.createElement("div"); sc.className = "scr";
+  if (o.clock) { const c = clockEl({ sun: "light" }); c.style.position = "absolute"; c.style.left = POS.clock[0] + "px"; c.style.top = POS.clock[1] + "px"; sc.appendChild(c); sc.clock = c; }
+  if (o.panel) { const p = panel(); p.style.left = POS.pan[0] + "px"; p.style.top = POS.pan[1] + "px"; sc.appendChild(p); sc.pan = p; if (o.open) p.classList.add("open"); }
+  const m = monitor(); m.style.left = POS.mon[0] + "px"; m.style.top = POS.mon[1] + "px"; sc.appendChild(m); sc.mon = m;
+  sc.render = (md, night) => {
+    sc.classList.toggle("night", night);
+    if (sc.clock && sc.clock.dataset.n !== String(night)) { sc.clock.dataset.n = night; const d = new Date(); d.setHours(night ? 21 : 11, 30, 0, 0); sc.clock.update(d, true); }
+    sc.mon.render(md, night); if (sc.pan) sc.pan.render(md, night);
+  };
+  return sc;
+}
+function crop(host, sc, x, y, w, h) { host.style.width = w + "px"; host.style.height = h + "px"; sc.style.left = -x + "px"; sc.style.top = -y + "px"; host.appendChild(sc); return sc; }
+
+// ---- the hold strip: 60 s of CPU, and what the gauge shows
+const SEQ = Array.from({ length: 61 }, (_, t) => t < 10 ? 24 + 3 * Math.sin(t * 1.3) : t < 14 ? [86, 95, 91, 84][t - 10] : t < 20 ? 30 + 3 * Math.sin(t) : t < 34 ? 69 + 4 * Math.sin(t * .9) : t < 48 ? 90 + 3 * Math.sin(t * 1.1) : 33 + 3 * Math.sin(t));
+const SHOWN = (() => { let s = "calm"; return SEQ.map((v, t) => { const L = lvl("CPU", v); if (t >= 9 && SEQ.slice(t - 9, t + 1).every(x => lvl("CPU", x) === L)) s = L; return s; }); })();
+function holdStrip(host) {
+  const HW = 1000, HH = 262, X = t => 128 + t * 10.8, Y = v => 150 - v * 1.12, el = document.createElement("div");
+  host.innerHTML = `<div class="hs">${housingSvg(HW, HH, "brass")}</div>`;
+  const pts = SEQ.map((v, t) => `${t ? "L" : "M"}${X(t).toFixed(1)} ${Y(v).toFixed(1)}`).join(" "), id = "hold" + (++UID);
+  const band = SEQ.map((_, t) => t < 60 ? `<rect x="${X(t)}" y="172" width="10.8" height="12" fill="${tone(SHOWN[t])}" fill-opacity=".9"/>` : "").join("");
+  const changes = SHOWN.map((s, t) => t && s !== SHOWN[t - 1] ? t : -1).filter(t => t > 0);
+  const brackets = changes.map(t => `<path d="M${X(t - 9)} 192 v5 H${X(t + 1)} v-5" fill="none" stroke="${GOLD}" stroke-opacity=".8" stroke-width="1.3"/><text x="${(X(t - 9) + X(t + 1)) / 2}" y="212" text-anchor="middle" class="ax" style="fill:${GOLD}">10 s</text>`).join("");
+  const ticks = [0, 10, 20, 30, 40, 50, 60].map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0) + 2}" y2="${Y(0) + 6}" stroke="#bcd9ec" stroke-opacity=".5"/><text x="${X(t)}" y="236" text-anchor="middle" class="ax">${t === 60 ? "60 s" : t}</text>`).join("");
+  host.insertAdjacentHTML("beforeend", `<svg class="plot" width="${HW}" height="${HH}" viewBox="0 0 ${HW} ${HH}">
+    <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(100)}" x2="0" y2="${Y(0)}"><stop offset="${(Y(80) - Y(100)) / (Y(0) - Y(100))}" stop-color="#e8603a"/><stop offset="${(Y(80) - Y(100)) / (Y(0) - Y(100))}" stop-color="${GOLD}"/><stop offset="${(Y(60) - Y(100)) / (Y(0) - Y(100))}" stop-color="${GOLD}"/><stop offset="${(Y(60) - Y(100)) / (Y(0) - Y(100))}" stop-color="${AQUA}"/></linearGradient>
+      <clipPath id="${id}c"><rect x="16" y="16" width="${HW - 32}" height="${HH - 32}" rx="16"/></clipPath></defs>
+    <g clip-path="url(#${id}c)">
+    <rect x="${X(0)}" y="${Y(100)}" width="${X(60) - X(0)}" height="${Y(80) - Y(100)}" fill="#e8603a" fill-opacity=".07"/>
+    <rect x="${X(0)}" y="${Y(80)}" width="${X(60) - X(0)}" height="${Y(60) - Y(80)}" fill="${GOLD}" fill-opacity=".06"/>
+    <line x1="${X(0)}" x2="${X(60)}" y1="${Y(60)}" y2="${Y(60)}" stroke="${GOLD}" stroke-opacity=".5" stroke-dasharray="3 5"/>
+    <line x1="${X(0)}" x2="${X(60)}" y1="${Y(80)}" y2="${Y(80)}" stroke="#e8603a" stroke-opacity=".6" stroke-dasharray="3 5"/>
+    <text x="${X(60) + 8}" y="${Y(60) + 4}" class="ax" style="fill:${GOLD}">60%</text><text x="${X(60) + 8}" y="${Y(80) + 4}" class="ax" style="fill:#ff9a78">80%</text>
+    <line x1="${X(0)}" x2="${X(60)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#bcd9ec" stroke-opacity=".35"/>
+    <path d="${pts}" fill="none" stroke="url(#${id})" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(127,238,228,.5))"/>
+    <text x="40" y="${Y(50) + 5}" class="lab">CPU</text><text x="40" y="182" class="lab">Gauge</text>
+    ${band}${brackets}${ticks}
+    <g class="ph"><line y1="${Y(100) - 4}" y2="186" stroke="#fffaf0" stroke-width="1.5" stroke-opacity=".85"/><circle r="4.5" fill="#fffaf0" style="filter:drop-shadow(0 0 4px rgba(255,250,240,.8))"/></g>
+    <rect class="hit" x="${X(0) - 6}" y="20" width="${X(60) - X(0) + 12}" height="200" fill="transparent"/></g></svg>`);
+  const d = dialEl("CPU", 124, "round"); d.style.position = "absolute"; d.style.left = "836px"; d.style.top = "34px"; host.appendChild(d);
+  host.insertAdjacentHTML("beforeend", `<div class="plate" style="left:839px;top:164px;width:118px"></div>`);
+  const plate = host.lastElementChild; setPlate(plate, "Claude"); const ph = host.querySelector(".ph"), line = ph.querySelector("line"), dot = ph.querySelector("circle");
+  let night = false, cur = 46;
+  const at = t => { cur = t; const x = X(t); line.setAttribute("x1", x); line.setAttribute("x2", x); dot.setAttribute("cx", x); dot.setAttribute("cy", Y(SEQ[t])); paint(d, SEQ[t], SHOWN[t], night); plate.classList.toggle("on", SHOWN[t] === "hot"); };
+  const move = e => { const r = host.querySelector(".hit").getBoundingClientRect(), t = Math.round((e.clientX - r.left - 6) / 10.8); at(Math.max(0, Math.min(60, t))); };
+  host.querySelector(".hit").addEventListener("pointermove", move); host.querySelector(".hit").addEventListener("pointerdown", move);
+  host.setNight = n => { night = n; at(cur); };
+  at(cur);
+}
+
+// ===================== build =====================
+const QS2 = new URLSearchParams(location.search);
+function main() {
+  // the live clock (sheet 14/24's radio clock in satin cream): its own time; the host sends Toronto's weather
+  const post = m => { const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.shrine; if (w) w.postMessage(m); };
+  simStep = () => {};
+  const c = clockEl({ sun: "light" }); c.style.position = "absolute"; c.style.left = c.style.top = "0px"; document.body.appendChild(c);
+  const isNight = () => { if (QS2.get("t")) return QS2.get("t") === "night"; const d = new Date(), H = d.getHours() + d.getMinutes() / 60; return !(H >= RISE && H <= SET); };
+  const when = () => { const d = new Date(); if (QS2.get("t")) d.setHours(QS2.get("t") === "night" ? 21 : 11, 30); return d; };
+  const draw = first => { c.update(when(), first); document.body.classList.toggle("night", isNight()); };
+  draw(true);
+  // on the minute, every minute (one wake a minute; the colon holds still)
+  const next = () => setTimeout(() => { draw(false); next(); }, 60000 - Date.now() % 60000 + 40);
+  next();
+  window.Clock = {
+    weather(w) {
+      if (w.t != null) { WX.now.t = w.t; WX.now.hi = w.hi; WX.now.lo = w.lo; }
+      if (w.rise != null) { RISE = w.rise; SET = w.set; }
+      draw(true);
+    },
+    showWx(b) { document.body.classList.toggle("nowx", !b); },
+  };
+  addCss(".nowx .trow{visibility:hidden}");
+  // grab it to move it anywhere (the host follows the pointer)
+  c.addEventListener("mousedown", e => { if (e.button === 0) post({ cmd: "clockPress" }); });
+  // right-click: settings, on the Clock page (sheet 28)
+  addEventListener("contextmenu", e => { e.preventDefault(); post({ cmd: "settings" }); });
+  if (QS2.get("demo")) document.body.style.background = `url(/art/sansui-${QS2.get("t") === "night" ? "night" : "noon"}.jpg) -1116px -96px/1920px 1080px`;
+  post({ cmd: "clockReady" });
+}
+
+addCss(relight(document.getElementById("kitcss").textContent));
+const kit = document.createElement("script");
+kit.textContent = relight(document.getElementById("kitjs").textContent) + "\n;main();";
+document.body.appendChild(kit);
+</script>
+</body></html>

@@ -1,0 +1,54 @@
+/* Shrine on the Mac: shared look for dock, strip and Start (ported from sheet 15, 15-decide.html) */
+@font-face{font-family:"Exo 2";src:url(fonts/exo2-normal.ttf) format("truetype");font-style:normal;font-weight:100 900}
+@font-face{font-family:"Exo 2";src:url(fonts/exo2-italic.ttf) format("truetype");font-style:italic;font-weight:100 900}
+:root{--ink:#1a1532;--ink2:#241e44;--ink3:#2f2856;--cloud:#fcf9f1;--lilac:#b8b3ca;--gold:#fbcd5e;--goldhi:#fff0c4;--aqua:#7feee4;--gi:#fc904f;--gideep:#e8603a;--plum:#361041;--belt:#454076;
+  /* wants-you colour: GI orange */
+  --rose:#fc904f;--rosehi:#ffd2b0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body{color:var(--cloud);font-family:"Exo 2",sans-serif;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+img{-webkit-user-drag:none}
+/* demo mode only: a sky behind the transparent page so it can be checked in a browser */
+html.demo body{background:#0b70bd url(art/sansui-day.png) center bottom/1920px 1080px no-repeat}
+
+/* ---------- tiles (dock 72, strip 52) */
+.dt,.st{position:relative;flex:none}
+.dt{width:72px;height:72px}.st{width:52px;height:52px}
+.dt .slate,.st .slate{position:absolute;inset:0}
+.dt .ic,.st .ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.dt.hot::after,.st.hot::after{content:"";position:absolute;left:14px;right:14px;bottom:-8px;height:3px;border-radius:2px;background:var(--goldhi);box-shadow:0 0 8px var(--gold)}
+.st.hot::after{left:10px;right:10px;bottom:-6px}
+.dt.want::after,.st.want::after{content:"";position:absolute;left:14px;right:14px;bottom:-9px;height:4px;border-radius:2px;background:var(--rose);box-shadow:0 0 10px var(--rose),0 0 3px var(--rosehi);animation:breathe 2.8s ease-in-out infinite}
+.st.want::after{left:10px;right:10px;bottom:-7px}
+/* Start and Files glyphs glow aqua */
+.dt .ic[data-g],.st .ic[data-g],.app img[data-g]{filter:drop-shadow(0 0 2px rgba(127,238,228,.7)) drop-shadow(0 0 6px rgba(127,238,228,.35))}
+@keyframes breathe{50%{opacity:.7}}
+.bounce{animation:bounce 1.2s cubic-bezier(.3,.7,.3,1) infinite}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}25%{transform:translateY(-14px)}}
+
+/* ---------- seam */
+.seam{position:absolute;left:50%;bottom:6px;width:560px;height:2px;transform:translateX(-50%);border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold) 20%,var(--goldhi) 50%,var(--gold) 80%,transparent);box-shadow:0 0 10px var(--gold);z-index:5}
+.seam.want{height:3px;background:linear-gradient(90deg,transparent,var(--rose) 20%,var(--rosehi) 50%,var(--rose) 80%,transparent);box-shadow:0 0 14px var(--rose);animation:breathe 2.8s ease-in-out infinite}
+.seam.asleep{width:640px;bottom:3px}
+
+/* ---------- the hover name: his label art's shape, in the Mac material */
+.label{position:absolute;padding:10px 18px;border-radius:12px;background:var(--ink);box-shadow:inset 0 0 0 1.5px #e9c9a2,inset 0 0 0 3px #361041,0 6px 14px rgba(26,21,50,.6);font:italic 600 16px "Exo 2";color:var(--cloud);white-space:nowrap;z-index:7;pointer-events:none}
+
+/* ---------- panel (Start) */
+.panel{position:absolute;z-index:8;font-family:"Exo 2"}
+.panel>.hs{position:absolute;inset:0}
+.panel>.in{position:absolute;inset:24px}
+.mrow{position:relative;display:block;font-size:15px;color:var(--cloud);padding:6px 10px 6px 32px;border-radius:10px;white-space:nowrap}
+.mrow.on{background:rgba(251,205,94,.12)}
+.mrow.warn{color:var(--gi)}
+.sep{height:1px;margin:6px 10px;background:linear-gradient(90deg,transparent,rgba(233,201,162,.55),transparent)}
+.well{display:flex;align-items:center;gap:10px;height:36px;border-radius:18px;padding:0 14px;background:var(--ink);box-shadow:inset 0 2px 5px rgba(10,6,24,.7),inset 0 0 0 1.5px #c2552e;color:var(--lilac);font-style:italic;font-size:14px}
+.grid{display:grid;gap:4px 6px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 8px;border-radius:9px;font-size:12.5px;color:var(--cloud)}
+.app img{width:40px;height:40px}
+.app.on{background:rgba(251,205,94,.12);box-shadow:inset 0 0 0 2px rgba(251,205,94,.7)}
+.cap{font-style:italic;font-size:12.5px;color:var(--lilac);margin:10px 6px 6px;text-align:left}
+.foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.plate{height:28px;padding:0 18px;border-radius:8px;display:flex;align-items:center;font:italic 600 13px "Exo 2";color:var(--cloud);background:linear-gradient(#5a2a20,#361041);box-shadow:inset 0 0 0 1.5px #e9c9a2,inset 0 1px 0 #fffbf3}
+.seal{position:relative;flex:none}
+.seal span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--cloud)}

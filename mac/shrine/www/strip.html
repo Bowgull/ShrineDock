@@ -1,0 +1,294 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Shrine strip</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* full width, 62 px tall at rest (taller only while a menu is open). No bar: three aprons hang from the top edge,
+   each a short plate in the panel material, only as big as what it holds. */
+.apron{position:absolute;top:0;height:52px;display:flex;align-items:center;opacity:0;transform:translateY(-10px);will-change:transform,opacity;
+  transition:transform .14s cubic-bezier(.55,0,.9,.4),opacity .14s ease-in}
+body.shown .apron{opacity:1;transform:none;transition:transform .22s cubic-bezier(.2,.8,.3,1),opacity .22s ease-out}
+.apron>.plate-bg{position:absolute;left:0;top:-20px;pointer-events:none}
+.apron>.c{position:relative;display:flex;align-items:center;height:52px;padding:0 22px}
+#left{left:10px}#mid{left:50%;margin-left:var(--half,0)}#right{right:10px}
+.apron[hidden]{display:none}
+
+/* left: the frontmost app's menus */
+.mt{position:relative;height:32px;display:flex;align-items:center;padding:0 10px;border-radius:10px;font:italic 500 15px "Exo 2";color:var(--cloud);white-space:nowrap;cursor:default}
+.mt.appname{font-weight:700}
+.mt.on{background:rgba(251,205,94,.12)}
+
+/* middle: window tiles, a size down from the dock so they sit in the apron */
+.wins{display:flex;align-items:center;gap:6px;height:52px;padding-bottom:4px}
+.st{width:42px;height:42px;transform-origin:50% 0;transition:transform .2s cubic-bezier(.33,1,.68,1)}
+.st:hover{transform:translateY(4px) scale(1.15)}   /* ShrineDock's strip: the tile under the pointer grows and drops 4 px */
+.st:active{transform:translateY(5px) scale(1.06);transition-duration:.08s}
+.st.hot::after{left:8px;right:8px;bottom:-6px}
+.st.want::after{left:8px;right:8px;bottom:-7px}
+
+/* right: Tailscale light, volume, time */
+.right{display:flex;align-items:center;gap:18px}
+.time{display:flex;align-items:baseline;gap:8px;font-style:italic;font-family:"Exo 2"}
+.time b{font-weight:600;font-size:24px;color:var(--cloud);text-shadow:0 0 10px rgba(127,238,228,.7)}
+.time span{font-weight:600;font-size:14px;color:var(--lilac)}
+.time i{font-weight:400;font-size:14px;color:var(--lilac);margin-left:6px}
+.tsl{position:relative;width:22px;height:22px}.tsl img{width:22px;height:22px;display:block}
+.tsl b{position:absolute;right:-4px;bottom:-3px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.tsl.off img{opacity:.45}.tsl.off b{display:none}
+.vol{width:26px;height:26px;display:block}
+.hit{display:flex;align-items:center;justify-content:center;height:52px;padding:0 2px}
+
+/* menu drop-downs: sheet 15's right-click menu (panel housing, rows light up), no finger */
+.panel.dd{z-index:20}
+.panel.dd>.in{position:absolute;inset:24px}
+.dd .mrow{display:flex;align-items:center;padding:6px 12px 6px 30px;cursor:default}
+.dd .mrow .ck{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--gold);font-size:13px}
+.dd .mrow .sc{margin-left:auto;padding-left:28px;font-style:italic;font-size:13px;color:var(--lilac)}
+.dd .mrow .sub{margin-left:auto;padding-left:28px;color:#e9c9a2;font-style:normal}
+.dd .mrow.off{opacity:.4}
+.dd .mrow.off.on{background:none}
+</style></head>
+<body>
+<div class="apron" id="left"><div class="plate-bg"></div><div class="c" id="menus"></div></div>
+<div class="apron" id="mid" hidden><div class="plate-bg"></div><div class="c"><div class="wins" id="wins"></div></div></div>
+<div class="apron" id="right"><div class="plate-bg"></div><div class="c"><div class="right">
+  <span class="hit" id="tsHit"><span class="tsl" id="ts"><img src="icons/tailscale.png" alt=""><b></b></span></span>
+  <span class="hit" id="volHit"><svg class="vol" id="vol" viewBox="0 0 24 24"></svg></span>
+  <div class="time" id="time"><b></b><span></span><i></i></div>
+</div></div></div>
+<script src="kit.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const winsEl = $("wins"), volEl = $("vol"), tsEl = $("ts"), timeEl = $("time"), menusEl = $("menus"), midEl = $("mid");
+const BASE_H = 62;
+
+// ---------- aprons: the panel's plate, sized to the contents, top rim and gems tucked above the screen edge
+const APRON_H = 80, APRON_TOP = 20;            // 80 px plate, 20 px of it above the edge -> 60 px visible
+function fitApron(ap, seed) {
+  const w = Math.ceil(ap.querySelector(".c").offsetWidth);
+  if (ap._w === w) return;
+  ap._w = w;
+  ap.firstElementChild.innerHTML = slateSvg(w, APRON_H, { r: 20, rim: 7.5, gem: 8, seed, faint: .6, shadow: false });
+  if (ap === midEl) midEl.style.setProperty("--half", -Math.round(w / 2) + "px");
+}
+const fitAll = () => { fitApron($("left"), 11); if (!midEl.hidden) fitApron(midEl, 6); fitApron($("right"), 4); };
+
+// ---------- time: "11:30 AM Mon 30", ticks once a minute on the minute
+function tick() {
+  const d = new Date();
+  timeEl.children[0].textContent = (d.getHours() % 12 || 12) + ":" + String(d.getMinutes()).padStart(2, "0");
+  timeEl.children[1].textContent = d.getHours() < 12 ? "AM" : "PM";
+  timeEl.children[2].textContent = d.toLocaleDateString("en-CA", { weekday: "short" }) + " " + d.getDate();
+  fitApron($("right"), 4);
+  setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 20);
+}
+
+// ---------- volume: the speaker, waves by level, a cross when muted
+function paintVol(v, muted) {
+  const body = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#fcf9f1"/>';
+  const w1 = '<path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#b8b3ca" stroke-width="1.8" stroke-linecap="round"/>';
+  const w2 = '<path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#b8b3ca" stroke-width="1.8" stroke-linecap="round"/>';
+  const x = '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="#b8b3ca" stroke-width="1.8" stroke-linecap="round"/>';
+  volEl.innerHTML = body + (muted || v <= 0 ? x : (v > 0 ? w1 : "") + (v >= 50 ? w2 : ""));
+}
+
+// ---------- window tiles (the host sends only this screen's windows)
+let lastWins = "";
+function paintWins(S) {
+  const key = JSON.stringify([S.windows, S.want]);
+  if (key === lastWins) return;
+  lastWins = key;
+  const want = new Set(S.want || []);
+  winsEl.innerHTML = "";
+  (S.windows || []).forEach((w, i) => {
+    const pin = pinByBundle(w.bundle), hot = !!w.focused;
+    const el = document.createElement("div");
+    el.className = "st" + (hot ? " hot" : "") + (want.has(w.bundle) ? " want" : "");
+    el.dataset.id = w.id;
+    const seed = pin ? PINS.indexOf(pin) : i + 8, src = pin ? pinArt(pin, hot) : (w.icon || "");
+    const size = pin ? Math.round(pin.size * .55) : 24;
+    el.innerHTML = `<div class="slate">${slateSvg(42, 42, { r: 11, rim: 4, gem: 4.2, seed: seed * 3 + 2, hot, shadow: false })}</div>` +
+      (src ? `<img class="ic" alt="" src="${esc(src)}" style="width:${size}px;height:${size}px" ${pin && pin.glyph ? 'data-g=""' : ""}>` : "");
+    winsEl.appendChild(el);
+  });
+  midEl.hidden = !(S.windows || []).length;
+  midEl._w = null; fitApron(midEl, 6);
+}
+
+// ---------- the app's menus
+let menuKey = "", openTitle = null, panels = [], menusPending = false;
+function paintMenus(S) {
+  const m = S.menus || {}, key = JSON.stringify(m);
+  if (key === menuKey) return;
+  if (panels.length) { menusPending = true; return; }   // never pull a menu out from under the pointer
+  menuKey = key;
+  const list = m.menus || [], app = m.app || "";
+  // the first menu is the app's own (About, Quit…) when the host sends it; it hangs off the bold name
+  const appMenu = list.length && list[0].title === app ? list[0] : null;
+  const rest = appMenu ? list.slice(1) : list;
+  menusEl.innerHTML = (app ? `<div class="mt appname" data-m="${appMenu ? 0 : -1}">${esc(app)}</div>` : "") +
+    rest.map((mm, i) => `<div class="mt" data-m="${i + (appMenu ? 1 : 0)}">${esc(mm.title)}</div>`).join("");
+  $("left").hidden = !app && !rest.length;
+  $("left")._w = null; fitApron($("left"), 11);
+}
+const menuAt = i => ((Shrine.S.menus || {}).menus || [])[i];
+
+function rowHtml(it, i) {
+  if (it.sep) return `<div class="sep"></div>`;
+  return `<div class="mrow${it.enabled === false ? " off" : ""}" data-i="${i}">${it.checked ? '<i class="ck">✓</i>' : ""}${esc(it.title)}` +
+    (it.items && it.items.length ? `<span class="sub">›</span>` : it.shortcut ? `<span class="sc">${esc(it.shortcut)}</span>` : "") + `</div>`;
+}
+// open a drop-down panel for `items` at (x, y); depth 0 = under a title, 1+ = submenus to the side
+function openPanel(items, x, y, depth, path) {
+  panels.slice(depth).forEach(p => p.el.remove()); panels = panels.slice(0, depth);
+  const el = document.createElement("div");
+  el.className = "panel dd";
+  el.innerHTML = `<div class="hs"></div><div class="in">${items.map(rowHtml).join("")}</div>`;
+  el.style.cssText = `left:${x}px;top:${y}px;visibility:hidden`;
+  document.body.appendChild(el);
+  const inn = el.lastChild;
+  inn.style.cssText = "position:absolute;left:24px;top:24px;right:auto;bottom:auto;min-width:200px";
+  const w = Math.ceil(inn.offsetWidth) + 48, h = Math.ceil(inn.offsetHeight) + 48;
+  inn.style.cssText = "";
+  const left = Math.max(4, Math.min(x, innerWidth - w - 4));
+  el.style.cssText = `left:${left}px;top:${y}px;width:${w}px;height:${h}px`;
+  el.firstChild.innerHTML = housingSvg(w, h, "brass");
+  const P = { el, items, depth, path };
+  panels.push(P);
+  el.addEventListener("mouseover", e => {
+    const r = e.target.closest(".mrow"); if (!r) return;
+    el.querySelectorAll(".mrow.on").forEach(o => o !== r && o.classList.remove("on")); r.classList.add("on");
+    const it = items[+r.dataset.i];
+    if (it.items && it.items.length && it.enabled !== false) {
+      if (!(panels[depth + 1] && panels[depth + 1].src === r)) { openSub(P, r, it); }
+    } else { panels.slice(depth + 1).forEach(p => p.el.remove()); panels = panels.slice(0, depth + 1); askHeight(); }
+  });
+  el.addEventListener("click", e => {
+    const r = e.target.closest(".mrow"); if (!r) return;
+    const it = items[+r.dataset.i];
+    if (it.enabled === false) return;
+    if (it.items && it.items.length) { openSub(P, r, it); return; }
+    post({ cmd: "menu", path: it.path || path.concat(it.title) });
+    closeMenus();
+  });
+  askHeight();
+  return P;
+}
+function openSub(P, r, it) {
+  const pr = P.el.getBoundingClientRect(), rr = r.getBoundingClientRect();
+  const Q = openPanel(it.items, Math.round(pr.right - 18), Math.round(rr.top - 24), P.depth + 1, P.path.concat(it.title));
+  Q.src = r;
+}
+let lastH = BASE_H;
+function askHeight() {
+  const h = panels.length ? Math.max(BASE_H, ...panels.map(p => p.el.offsetTop + p.el.offsetHeight + 14)) : BASE_H;
+  if (h !== lastH) { lastH = h; post({ cmd: "strip", h }); }
+}
+function openMenu(t) {
+  const i = +t.dataset.m, mm = menuAt(i);
+  menusEl.querySelectorAll(".mt.on").forEach(o => o.classList.remove("on"));
+  if (!mm || !mm.items) { closeMenus(); return; }
+  t.classList.add("on"); openTitle = t;
+  openPanel(mm.items, Math.round(t.getBoundingClientRect().left - 14), 56, 0, [mm.title]);
+}
+function closeMenus(quiet) {
+  panels.forEach(p => p.el.remove()); panels = [];
+  if (openTitle) openTitle.classList.remove("on");
+  openTitle = null;
+  if (!quiet || lastH !== BASE_H) askHeight();
+  if (menusPending) { menusPending = false; paintMenus(Shrine.S); }
+}
+let askedAt = 0;
+const askMenus = () => { const n = Date.now(); if (n - askedAt > 1500) { askedAt = n; post({ cmd: "menus" }); } };
+menusEl.addEventListener("mousedown", e => {
+  const t = e.target.closest(".mt"); if (!t) return;
+  e.stopPropagation();
+  if (openTitle === t) closeMenus(); else openMenu(t);
+});
+menusEl.addEventListener("mouseover", e => {
+  const t = e.target.closest(".mt"); if (!t) return;
+  if (t.classList.contains("appname")) askMenus();
+  if (openTitle && openTitle !== t) openMenu(t);       // like the Mac: once one is open, the others open on hover
+});
+document.addEventListener("mousedown", e => { if (panels.length && !e.target.closest(".panel.dd")) closeMenus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && panels.length) { e.preventDefault(); closeMenus(); } });
+
+// ---------- reveal: arrive soft, leave quick, then tell the host it can hide the window
+let shown = false, hideTimer = 0;
+function setShown(on) {
+  if (on === shown) return;
+  shown = on; clearTimeout(hideTimer);
+  if (on) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (shown) document.body.classList.add("shown"); }));
+  } else {
+    if (panels.length) closeMenus();
+    document.body.classList.remove("shown");
+    hideTimer = setTimeout(() => post({ cmd: "strip", hidden: true }), 150);
+  }
+}
+
+Shrine.render = (S, changed) => {
+  const all = !changed.length, has = k => all || changed.includes(k);
+  if (has("windows") || has("want")) paintWins(S);
+  if (has("volume") || has("muted")) paintVol(S.volume, S.muted);
+  if (has("tailscale")) tsEl.classList.toggle("off", !(S.tailscale || {}).on);
+  if (has("menus")) paintMenus(S);
+  if (changed.includes("reveal")) setShown(!!S.reveal);
+};
+Shrine.render(Shrine.S, []);
+tick();
+if (document.fonts) document.fonts.ready.then(() => { [$("left"), midEl, $("right")].forEach(a => a._w = null); fitAll(); });
+
+// ---------- input
+winsEl.addEventListener("click", e => { const t = e.target.closest(".st"); if (t) post({ cmd: "focus", id: isNaN(+t.dataset.id) ? t.dataset.id : +t.dataset.id }); });
+$("tsHit").addEventListener("click", () => post({ cmd: "tailscale" }));
+const volHit = $("volHit");
+volHit.addEventListener("click", () => post({ cmd: "mute" }));
+let wheelAcc = 0, wheelT = 0;
+volHit.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (!e.deltaY) return;
+  // wheel up = louder, 5 % a step. A fresh scroll steps at once (one mouse notch = one step);
+  // a long trackpad swipe then steps every ~24 px.
+  const now = e.timeStamp, fresh = now - wheelT > 160; wheelT = now;
+  wheelAcc = fresh ? 0 : wheelAcc + (e.deltaMode ? e.deltaY * 40 : e.deltaY);
+  if (fresh || Math.abs(wheelAcc) >= 24) { const up = (fresh ? e.deltaY : wheelAcc) < 0; wheelAcc = 0; post({ cmd: "volume", delta: up ? 5 : -5 }); }
+}, { passive: false });
+
+if (DEMO) {
+  const it = (title, o = {}) => ({ title, enabled: true, checked: false, shortcut: null, items: null, ...o });
+  const fill = (m, pre = []) => { (m.items || []).forEach(x => { if (!x.sep) { x.path = pre.concat(m.title, x.title); if (x.items) fill({ title: x.title, items: x.items }, pre.concat(m.title)); } }); return m; };
+  const SEP = { sep: true };
+  Shrine.state({
+    screen: QS.get("screen") || "sansui",
+    want: ["com.anthropic.claudefordesktop"],
+    windows: [
+      { id: 101, title: "Mockups", app: "Samara", bundle: "com.aang.browser", focused: false },
+      { id: 102, title: "Shrine on the Mac", app: "Claude", bundle: "com.anthropic.claudefordesktop", focused: true },
+      { id: 103, title: "Spotify", app: "Spotify", bundle: "com.spotify.client", focused: false },
+      { id: 104, title: "Finder", app: "Finder", bundle: "com.apple.finder", focused: false },
+    ],
+    tailscale: { on: true, peers: [{ name: "shadow-pc", online: true }] },
+    volume: 62, muted: false,
+    menus: { app: "Claude", bundle: "com.anthropic.claudefordesktop", menus: [
+      fill({ title: "Claude", items: [it("About Claude"), SEP, it("Settings…", { shortcut: "⌘," }), SEP, it("Hide Claude", { shortcut: "⌘H" }), it("Quit Claude", { shortcut: "⌘Q" })] }),
+      fill({ title: "File", items: [it("New Chat", { shortcut: "⌘N" }), it("New Window", { shortcut: "⇧⌘N" }),
+        it("Open Recent", { items: [it("Shrine on the Mac"), it("Notes"), it("Samara tabs"), SEP, it("Clear Menu")] }),
+        SEP, it("Close Window", { shortcut: "⌘W" }), it("Export Chat…", { enabled: false })] }),
+      fill({ title: "Edit", items: [it("Undo", { shortcut: "⌘Z" }), it("Redo", { shortcut: "⇧⌘Z", enabled: false }), SEP, it("Cut", { shortcut: "⌘X" }), it("Copy", { shortcut: "⌘C" }), it("Paste", { shortcut: "⌘V" }), it("Select All", { shortcut: "⌘A" })] }),
+      fill({ title: "View", items: [it("Show Sidebar", { checked: true, shortcut: "⌘\\" }), it("Actual Size", { shortcut: "⌘0" }), it("Zoom In", { shortcut: "⌘+" }), it("Zoom Out", { shortcut: "⌘-" }), SEP, it("Enter Full Screen", { shortcut: "⌃⌘F" })] }),
+      fill({ title: "Window", items: [it("Minimize", { shortcut: "⌘M" }), it("Zoom"), SEP, it("Bring All to Front")] }),
+      fill({ title: "Help", items: [it("Claude Help")] }),
+    ] },
+  });
+  Shrine.state({ reveal: true });
+  const want = QS.get("open");
+  if (want) setTimeout(() => {
+    const t = [...menusEl.querySelectorAll(".mt")].find(x => x.textContent === want); if (!t) return;
+    openMenu(t);
+    const sub = QS.get("sub"); if (!sub) return;
+    const r = [...panels[0].el.querySelectorAll(".mrow")].find(x => x.firstChild.textContent === sub || x.textContent.startsWith(sub));
+    if (r) r.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  }, 400);
+}
+</script>
+</body></html>

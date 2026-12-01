@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Dragon Radar Finder</title>
+<link rel="stylesheet" href="radar.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd2ff"/><stop offset="1" stop-color="#3a9cf0"/></linearGradient>
+  <linearGradient id="fgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa6ec"/><stop offset="1" stop-color="#2a7fd0"/></linearGradient>
+  <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9cf0"/><stop offset="1" stop-color="#bfe6ff"/></linearGradient>
+  <symbol id="i-folder" viewBox="0 0 32 26"><path d="M1 4a3 3 0 0 1 3-3h7.5l3 3H28a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3z" fill="url(#fgB)"/><path d="M1 8.5h30V22a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3z" fill="url(#fgF)"/><path d="M1 8.5h30" stroke="#d6efff" stroke-opacity=".7"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><path d="M6.5 13h11M6.5 16.5h11M6.5 20h11M6.5 23.5h7" stroke="#9aa7b4" stroke-width="1.3"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><rect x="3" y="17" width="18.5" height="7" fill="#e5473a"/><text x="12.2" y="22.6" font-size="5.6" font-family="Helvetica,Arial" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></symbol>
+  <symbol id="i-img" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><rect x="5.5" y="11" width="13" height="13" fill="url(#skyg)"/><path d="M5.5 24l4.5-6 3 3.5 2-2 3.5 4.5z" fill="#3f9a52"/><circle cx="15" cy="14.5" r="1.6" fill="#ffe06a"/></symbol>
+  <symbol id="i-mov" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><rect x="5" y="11" width="14" height="13" rx="1.5" fill="#26313c"/><path d="M10 14.5v6l5-3z" fill="#fff"/></symbol>
+  <symbol id="i-mus" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><path d="M10 23.5V13l7-1.8v10" stroke="#e0457a" stroke-width="1.6" fill="none"/><circle cx="8.6" cy="23.5" r="2" fill="#e0457a"/><circle cx="15.6" cy="21.3" r="2" fill="#e0457a"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><path d="M11 3v3h2v3h-2v3h2v3h-2v3" stroke="#7d8a97" stroke-width="1.4" fill="none"/><rect x="9.5" y="18" width="5" height="5" rx="1" fill="#7d8a97"/></symbol>
+  <symbol id="i-md" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/><text x="12.2" y="21" font-size="7" font-family="Helvetica,Arial" font-weight="700" fill="#4a5866" text-anchor="middle">MD</text><path d="M6.5 24h11" stroke="#9aa7b4" stroke-width="1.3"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 30"><rect x="2" y="5" width="20" height="20" rx="5" fill="#3a4b5c" stroke="#aeb9c4"/><path d="M7 19l5-9 5 9M8.6 16.2h6.8" stroke="#e9f1f7" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-other" viewBox="0 0 24 30"><path d="M3 1.5h12.5l6 6V28.5H3z" fill="#f5f8fb" stroke="#aeb9c4"/><path d="M15.5 1.5v6h6" fill="#d9e0e7" stroke="#aeb9c4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.8" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10.4 10.4l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="l-folder" viewBox="0 0 16 16"><path d="M1.5 3.5h4.5l1.5 1.5h7v8h-13z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="l-doc" viewBox="0 0 16 16"><path d="M3.5 1.5h6l3 3v10h-9z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="M5.5 8h5M5.5 10.5h5" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="l-img" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M2 12l4-4.5 3 3 2-2 3 3.5" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="11" cy="5.6" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="l-mov" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M6.5 5.8v4.4l3.8-2.2z" fill="currentColor"/></symbol>
+  <symbol id="l-mus" viewBox="0 0 16 16"><path d="M6 12.5V3.5l7-1.5v9" stroke="currentColor" stroke-width="1.4" fill="none"/><circle cx="4.5" cy="12.5" r="1.8" fill="currentColor"/><circle cx="11.5" cy="11" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="l-other" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3" fill="none"/></symbol>
+  <symbol id="l-hd" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="11.5" cy="8" r="1" fill="currentColor"/></symbol>
+  <symbol id="l-home" viewBox="0 0 16 16"><path d="M2 7.5L8 2.5l6 5M3.8 6.3V13.5h8.4V6.3" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="l-desk" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="9" rx="1.2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M5.5 14h5M8 11.5V14" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="l-down" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M8 4.5v6M5.3 8l2.7 2.7L10.7 8" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="l-open" viewBox="0 0 20 20"><path d="M8 3H4a1.5 1.5 0 0 0-1.5 1.5v11.5A1.5 1.5 0 0 0 4 17.5h11.5A1.5 1.5 0 0 0 17 16v-4" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 2.5h6.5V9M17.2 2.8L9 11" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="l-share" viewBox="0 0 20 20"><path d="M6.5 8H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 15 8h-1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 12.5V1.8M6.5 5L10 1.6 13.5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="l-rename" viewBox="0 0 20 20"><path d="M12.5 3.5l4 4L7 17H3v-4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M10.5 5.5l4 4" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="l-move" viewBox="0 0 20 20"><path d="M2 5h5.5l2 2H18v10H2z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M7 12h6.5M11 9.5l2.5 2.5-2.5 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="l-trash" viewBox="0 0 20 20"><path d="M3 5h14M8 5V3h4v2M5 5l1 12.5h8L15 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M8.5 8.5v6M11.5 8.5v6" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-eye" viewBox="0 0 20 20"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6S15 16 10 16 1.5 10 1.5 10z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="10" cy="10" r="2.8" fill="currentColor"/></symbol>
+  <symbol id="l-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3M4 4l2.1 2.1M13.9 13.9L16 16M4 16l2.1-2.1M13.9 6.1L16 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="l-keys" viewBox="0 0 20 20"><rect x="1.5" y="5" width="17" height="10" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M4.5 8h1M7.5 8h1M10.5 8h1M13.5 8h1M6 11.5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="l-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="l-radar" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M10 10L15.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="l-grid" viewBox="0 0 20 20"><rect x="3" y="3" width="5.5" height="5.5" rx="1" fill="currentColor"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1" fill="currentColor"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1" fill="currentColor"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1" fill="currentColor"/></symbol>
+  <symbol id="l-list" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="cc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="7"/><path d="M71 33.5A26 26 0 1 0 71 66.5" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt"/><circle cx="50" cy="50" r="6" fill="currentColor"/></symbol>
+</defs></svg>
+
+<div id="win" class="win">
+  <header class="tb" id="tb">
+    <div class="lights"><i data-act="close" title=""></i><i data-act="hide"></i><i data-act="none"></i></div>
+    <div class="brand" id="brand" data-act="settings"><svg class="ccmark"><use href="#cc"/></svg></div>
+    <div class="crumbs" id="crumbs"><span class="nav" id="back" data-act="back">‹</span><span class="nav" id="fwd" data-act="fwd">›</span><b id="place"></b></div>
+    <div class="wtitle" id="wtitle"></div>
+    <div class="seg" id="seg"><span data-view="radar"><svg><use href="#l-radar"/></svg></span><span data-view="grid"><svg><use href="#l-grid"/></svg></span><span data-view="list"><svg><use href="#l-list"/></svg></span></div>
+    <label class="field fsearch" id="fsearchBox"><svg><use href="#l-search"/></svg><input id="fsearch" placeholder="Search" spellcheck="false" autocomplete="off"></label>
+    <div class="leds" id="leds"><i id="led1"></i><i id="led2"></i><i id="led3" class="off"></i></div>
+  </header>
+
+  <!-- RADAR VIEW -->
+  <section id="radarView" class="view">
+    <div class="rcol">
+      <div class="watch" id="watch"><img class="art" src="radar-art/radar-gemini-1.png" alt="" draggable="false"><div class="screen" id="screen">
+        <div class="grid"></div><div class="rings"></div><div class="sweep" id="sweep"></div>
+        <div id="sigs"></div><div class="me"></div><div class="glass"></div>
+      </div></div>
+      <div class="stats mono" id="stats"></div>
+    </div>
+    <div class="fcol">
+      <label class="field big"><svg><use href="#l-search"/></svg><input id="search" placeholder="Search files" spellcheck="false" autocomplete="off"><span class="x" id="clear" data-act="clear">×</span></label>
+      <div class="flist" id="kinds"></div>
+      <div class="zoom" id="zoomRow"><span class="mono" id="zoomLbl">ZOOM 1×</span><span class="pm" data-act="zoomOut">−</span><input type="range" id="zoom" min="1" max="5" step="0.5" value="1"><span class="pm" data-act="zoomIn">+</span></div>
+      <div id="mini" class="mini"><div class="minis" id="minis"><div class="grid"></div><div id="miniDots"></div><div class="vbox" id="vbox"></div></div><div class="minil mono" id="miniLbl">WHOLE MAC</div></div>
+      <div id="results" class="results"></div>
+    </div>
+  </section>
+
+  <!-- FINDER VIEW -->
+  <section id="finderView" class="view">
+    <nav class="side" id="side"></nav>
+    <div class="files" id="files"></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <!-- PREVIEW CARD (both views) -->
+  <aside class="card" id="card">
+    <div class="cthumb" id="cthumb"><div class="cimg" id="cimg"></div><span class="btn ghost small" data-act="ql" id="qlBtn"><svg><use href="#l-eye"/></svg>Quick Look</span></div>
+    <div class="cname" id="cname"></div>
+    <div class="cline"><span id="ckind"></span><span id="cmod"></span></div>
+    <div class="meta" id="cmeta"></div>
+    <div class="keys" id="keys">
+      <div class="key" data-act="open"><svg><use href="#l-open"/></svg>Open</div>
+      <div class="key" data-act="share"><svg><use href="#l-share"/></svg>Share</div>
+      <div class="key" data-act="rename"><svg><use href="#l-rename"/></svg>Rename</div>
+      <div class="key" data-act="move"><svg><use href="#l-move"/></svg>Move</div>
+      <div class="key warn" data-act="trash"><svg><use href="#l-trash"/></svg>Trash</div>
+    </div>
+    <div class="pop" id="pop"></div>
+    <div class="note" id="note"></div>
+  </aside>
+
+  <!-- SETTINGS -->
+  <div class="setwrap" id="setwrap"><div class="sets" id="sets">
+    <div class="stb"><svg class="ccmark"><use href="#cc"/></svg><span class="sx" data-act="settings">×</span></div>
+    <div class="tabs" id="tabs">
+      <div data-tab="look" class="on"><svg><use href="#l-radar"/></svg>Appearance</div>
+      <div data-tab="act"><svg><use href="#l-gear"/></svg>Behaviour</div>
+      <div data-tab="keys"><svg><use href="#l-keys"/></svg>Shortcuts</div>
+    </div>
+    <div class="tabp on" id="tab-look">
+      <div class="set-row tall"><span>Radar theme</span><div class="themes" id="themes"></div></div>
+      <div class="set-row"><span>Interface style</span><div class="pick" data-set="style"><span data-v="classic">Classic</span><span data-v="advanced">Advanced</span></div></div>
+      <div class="set-row"><span>Radar animations</span><i class="tog" data-set="anim"></i></div>
+      <div class="set-row"><span>Sound effects</span><i class="tog" data-set="sound"></i></div>
+      <div class="set-row"><span>Emblem and status lights</span><i class="tog" data-set="chrome"></i></div>
+    </div>
+    <div class="tabp" id="tab-act">
+      <div class="set-row"><span>Opens in</span><div class="pick" data-set="view"><span data-v="radar">Radar</span><span data-v="grid">Finder</span></div></div>
+      <div class="set-row"><span>Signals on the radar</span><div class="pick" data-set="count"><span data-v="32">32</span><span data-v="64">64</span><span data-v="96">96</span></div></div>
+    </div>
+    <div class="tabp" id="tab-keys">
+      <div class="set-row"><span>Search</span><b class="mono">⌘F</b></div>
+      <div class="set-row"><span>Quick Look</span><b class="mono">Space</b></div>
+      <div class="set-row"><span>Open</span><b class="mono">⌘O</b></div>
+      <div class="set-row"><span>Show in Finder</span><b class="mono">⌘R</b></div>
+      <div class="set-row"><span>Trash</span><b class="mono">⌘⌫</b></div>
+      <div class="set-row"><span>Radar · Grid · List</span><b class="mono">⌘1 ⌘2 ⌘3</b></div>
+    </div>
+  </div></div>
+</div>
+<script src="radar.js"></script>
+</body></html>
